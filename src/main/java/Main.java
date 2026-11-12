@@ -5,6 +5,7 @@ import domain.validator.FriendshipValidator;
 import domain.validator.UserValidator;
 import domain.validator.Validator;
 import exception.RepoException;
+import exception.ValidationException;
 import repo.Repository;
 import repo.RepositoryFactory;
 import service.FriendshipService;
@@ -26,7 +27,14 @@ public class Main {
     public static void main(String[] args) {
         try {
             Validator<User> userValidator = new UserValidator();
-            final Repository<Long, User> userRepo = new RepositoryFactory(loadProperties()).createUserRepository(userValidator);
+
+            Validator<User> NameToShortValidator = userValidator.andThen(u -> {
+                if(u.getLastName().length() < 3 || u.getFirstName().length() < 3){
+                    throw new ValidationException("Each name should be at least 3 characters long!\n");
+                }
+            });
+
+            final Repository<Long, User> userRepo = new RepositoryFactory(loadProperties()).createUserRepository(NameToShortValidator);
 
             Validator<Friendship> friendshipValidator = new FriendshipValidator(userRepo);
             final Repository<Tuple<Long, Long>, Friendship> friendshipRepo = new RepositoryFactory(loadProperties()).createFriendshipRepository(friendshipValidator);
