@@ -1,0 +1,279 @@
+package ui;
+
+import domain.Friendship;
+import domain.User;
+import exception.ServiceException;
+import exception.ValidationException;
+import service.FriendshipService;
+import service.UserService;
+
+import java.util.List;
+import java.util.Scanner;
+
+/**
+ * Console UI interface for the social network.
+ */
+public class ConsoleUI {
+
+    private final UserService userService;
+    private final FriendshipService friendshipService;
+    private final Scanner scanner;
+
+    public ConsoleUI(UserService userService, FriendshipService friendshipService) {
+        this.userService = userService;
+        this.friendshipService = friendshipService;
+        this.scanner = new Scanner(System.in);
+    }
+
+    public void run() {
+        while (true) {
+            printMenu();
+            System.out.print(">>> ");
+            String command = scanner.nextLine().trim();
+
+            switch (command) {
+                // Users
+                case "1" :
+                    try {
+                        uiAddUser();
+                        break;
+                    } catch (UnsupportedOperationException e){
+                        System.out.println("Application stopped: " + e.getMessage());
+                        break;
+                    }
+                case "2" :
+                    try {
+                        uiUpdateUser();
+                        break;
+                    } catch (UnsupportedOperationException e){
+                        System.out.println("Application stopped: " + e.getMessage());
+                        break;
+                    }
+
+                case "3" :
+                    try {
+                        uiRemoveUser();
+                        break;
+                    } catch (UnsupportedOperationException e){
+                        System.out.println("Application stopped: " + e.getMessage());
+                        break;
+                    }
+                case "4" :
+                    try {
+                        uiShowAllUsers();
+                        break;
+                    } catch (UnsupportedOperationException e){
+                        System.out.println("Application stopped: " + e.getMessage());
+                        break;
+                    }
+
+                // Friendships
+                case "5" :
+                    try {
+                        uiAddFriendship();
+                        break;
+                    } catch (UnsupportedOperationException e){
+                        System.out.println("Application stopped: " + e.getMessage());
+                        break;
+                    }
+
+                case "6" :
+                    try {
+                        uiRemoveFriendshipById();
+                        break;
+                    } catch (UnsupportedOperationException e){
+                        System.out.println("Application stopped: " + e.getMessage());
+                        break;
+                    }
+
+                case "7" :
+                    try{
+                        uiShowAllFriendships();
+                        break;
+                    } catch (UnsupportedOperationException e){
+                        System.out.println("Application stopped: " + e.getMessage());
+                    }
+                    break;
+
+                // Communities / Graph
+                case "8" :
+                    try{
+                        uiShowNumberOfCommunities();
+                    } catch (UnsupportedOperationException e){
+                        System.out.println("Application stopped: " + e.getMessage());
+                    }
+                    break;
+                case "9" :
+                    try{
+                        uiShowMostSociableCommunity();
+                    } catch (UnsupportedOperationException e){
+                        System.out.println("Application stopped: " + e.getMessage());
+                    }
+                    break;
+
+                case "0" : {
+                    System.out.println("Bye bye <3\n");
+                    return;
+                }
+                default : System.out.println("Invalid option! Try again.\n");
+            }
+            System.out.println();
+        }
+    }
+
+    private void printMenu() {
+        System.out.println("============== SOCIAL NETWORK MENU ==============");
+        System.out.println("--- Users :D ---");
+        System.out.println(" 1. Add User");
+        System.out.println(" 2. Update User");
+        System.out.println(" 3. Remove User");
+        System.out.println(" 4. Display All Users");
+        System.out.println("--- Friendships <3 ---");
+        System.out.println(" 5. Add Friendship");
+        System.out.println(" 6. Remove Friendship");
+        System.out.println(" 7. Display All Friendships");
+        System.out.println("--- Community Statistics *-* ---");
+        System.out.println(" 8. Number of communities (connected components)");
+        System.out.println(" 9. Most sociable community (longest path)");
+        System.out.println(" 0. Exit");
+        System.out.println("==========================================================");
+    }
+
+    private void uiAddUser() {
+        try {
+            System.out.print("Enter User ID: ");
+            Long id = Long.parseLong(scanner.nextLine().trim());
+            System.out.print("Enter first name: ");
+            String firstName = scanner.nextLine().trim();
+            System.out.print("Enter last name: ");
+            String lastName = scanner.nextLine().trim();
+
+            userService.addUser(id, firstName, lastName);
+            System.out.println("User added successfully!");
+        } catch (NumberFormatException e) {
+            System.out.println("Error: ID must be an integer number!");
+        } catch (ValidationException | ServiceException | IllegalArgumentException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+    }
+
+    private void uiUpdateUser() {
+        try {
+            System.out.print("Enter the ID of the user you want to update: ");
+            Long id = Long.parseLong(scanner.nextLine().trim());
+            System.out.print("Enter new first name: ");
+            String firstName = scanner.nextLine().trim();
+            System.out.print("Enter new last name: ");
+            String lastName = scanner.nextLine().trim();
+
+            userService.updateUser(id, firstName, lastName);
+            System.out.println("User updated successfully!");
+        } catch (NumberFormatException e) {
+            System.out.println("Error: ID must be numeric!");
+        } catch (ValidationException | ServiceException | IllegalArgumentException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+    }
+
+    private void uiRemoveUser() {
+        try {
+            System.out.print("Enter the ID of the user to remove: ");
+            Long id = Long.parseLong(scanner.nextLine().trim());
+            userService.removeUser(id);
+            System.out.println("User removed successfully!");
+        } catch (NumberFormatException e) {
+            System.out.println("Error: ID must be numeric!");
+        } catch (ServiceException | IllegalArgumentException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+    }
+
+    private void uiShowAllUsers() {
+        System.out.println("\n--- Users List ---");
+        boolean exists = false;
+        for (User user : userService.getAllUsers()) {
+            exists = true;
+            System.out.print(user.toString() + " | Friends: [");
+            List<User> friends = friendshipService.getFriends(user.getId());
+            //System.out.println(friends.size());
+            for (int i = 0; i < friends.size(); i++) {
+                User friend = friends.get(i);
+                System.out.print(friend.getFirstName() + " " + friend.getLastName()
+                        + " (ID: " + friend.getId() + ")");
+                if (i < friends.size() - 1) {
+                    System.out.print(", ");
+                }
+            }
+            System.out.println("]");
+        }
+        if (!exists) {
+            System.out.println("(No registered users)");
+        }
+    }
+
+    // --- Friendship Actions ---
+
+    private void uiAddFriendship() {
+        try {
+            System.out.print("Enter first user ID: ");
+            Long id1 = Long.parseLong(scanner.nextLine().trim());
+            System.out.print("Enter second user ID: ");
+            Long id2 = Long.parseLong(scanner.nextLine().trim());
+
+            friendshipService.createFriendship(id1, id2);
+            System.out.println("Friendship created successfully!");
+        } catch (NumberFormatException e) {
+            System.out.println("Error: IDs must be numeric values!");
+        } catch (ValidationException | ServiceException | IllegalArgumentException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+    }
+
+    private void uiRemoveFriendshipById() {
+        try {
+            System.out.print("Enter first user ID: ");
+            Long id1 = Long.parseLong(scanner.nextLine().trim());
+            System.out.print("Enter second user ID: ");
+            Long id2 = Long.parseLong(scanner.nextLine().trim());
+
+            friendshipService.deleteFriendship(id1, id2);
+            System.out.println("Friendship removed successfully!");
+        } catch (NumberFormatException e) {
+            System.out.println("Error: ID must be numeric!");
+        } catch (ServiceException | IllegalArgumentException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+    }
+
+    private void uiShowAllFriendships() {
+        System.out.println("\n--- Friendships List ---");
+        boolean exists = false;
+        for (Friendship f : friendshipService.getAllFriendships()) {
+            exists = true;
+            System.out.println(f.toString());
+        }
+        if (!exists) {
+            System.out.println("(No registered friendships)");
+        }
+    }
+
+    // --- Network Statistics ---
+
+    private void uiShowNumberOfCommunities() {
+        int count = friendshipService.getNumberOfCommunities();
+        System.out.println("Total number of communities (connected components): " + count);
+    }
+
+    private void uiShowMostSociableCommunity() {
+        List<User> community = friendshipService.getMostSociableCommunity();
+        if (community.isEmpty()) {
+            System.out.println("The network is empty.");
+            return;
+        }
+
+        System.out.println("Most sociable community (longest path):");
+        for (User u : community) {
+            System.out.println("- " + u.getFirstName() + " " + u.getLastName() + " (ID: " + u.getId() + ")");
+        }
+    }
+}
