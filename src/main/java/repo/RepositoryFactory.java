@@ -10,7 +10,10 @@ import repo.dbrepo.UserDbRepository;
 import repo.filerepo.FriendshipFileRepository;
 import repo.filerepo.UserFileRepository;
 
+import java.util.Map;
+import java.util.Optional;
 import java.util.Properties;
+import java.util.function.Function;
 
 /**
  * Factory class for creating repositories based on configuration properties.
@@ -18,12 +21,29 @@ import java.util.Properties;
 public class RepositoryFactory {
     private final Properties prop;
 
+    private final Map<RepositoryType, Function<Validator<User>, Repository<Long, User>>> userRepoCreators;
+    private final Map<RepositoryType, Function<Validator<Friendship>, Repository<Tuple<Long, Long>, Friendship>>> friendshipRepoCreators;
+
     /**
      * Constructs a RepositoryFactory with configuration properties.
      * @param prop the configuration properties
      */
     public RepositoryFactory(Properties prop){
         this.prop = prop;
+
+        // Register User Repository creation strategies
+        this.userRepoCreators = Map.of(
+                RepositoryType.DATABASE, v -> new UserDbRepository(v, required("dbUrl"), required("dbUser"), required("dbPassword")),
+                RepositoryType.MEMORY, InMemoryRepository::new,
+                RepositoryType.FILE, v -> new UserFileRepository(v, required("file.users"))
+        );
+
+        // Register Friendship Repository creation strategies
+        this.friendshipRepoCreators = Map.of(
+                RepositoryType.DATABASE, v -> new FriendshipDbRepository(v, required("dbUrl"), required("dbUser"), required("dbPassword")),
+                RepositoryType.MEMORY, InMemoryRepository::new,
+                RepositoryType.FILE, v -> new FriendshipFileRepository(v, required("file.friendships"))
+        );
     }
 
     /**
@@ -33,16 +53,9 @@ public class RepositoryFactory {
      * @throws IllegalArgumentException if the repository type is unknown or properties are missing
      */
     public Repository<Long, User> createUserRepository(Validator<User> validator){
-        switch (repoType()){
-            case DATABASE:
-                return new UserDbRepository(validator, required("dbUrl"), required("dbUser"), required("dbPassword"));
-            case MEMORY:
-                return new InMemoryRepository<>(validator);
-            case FILE:
-                return new UserFileRepository(validator, required("file.users"));
-            default:
-                throw new IllegalArgumentException("Unknown repository type!");
-        }
+        return Optional.ofNullable(userRepoCreators.get(repoType()))
+                .orElseThrow(() -> new IllegalArgumentException("Unknown repository type!"))
+                .apply(validator);
     }
 
     /**
@@ -52,16 +65,9 @@ public class RepositoryFactory {
      * @throws RepoException if the repository type is unknown or properties are missing
      */
     public Repository<Tuple<Long, Long>, Friendship> createFriendshipRepository(Validator<Friendship> validator){
-        switch ((repoType())){
-            case DATABASE:
-                return new FriendshipDbRepository(validator, required("dbUrl"), required("dbUser"), required("dbPassword"));
-            case MEMORY:
-                return new InMemoryRepository<>(validator);
-            case FILE:
-                return new FriendshipFileRepository(validator, required("file.friendships"));
-            default:
-                throw new RepoException("Unknown repository type!");
-        }
+        return Optional.ofNullable(friendshipRepoCreators.get(repoType()))
+                .orElseThrow(() -> new RepoException("Unknown repository type!"))
+                .apply(validator);
     }
 
     /**
@@ -70,12 +76,16 @@ public class RepositoryFactory {
      * @throws RepoException if the repository type is invalid or missing
      */
     private RepositoryType repoType(){
-        final String type = required("repository.type");
-        try{
-            return RepositoryType.valueOf(type.trim());
-        } catch (IllegalArgumentException e){
-            throw new RepoException("Unknown repository.type " + type, e);
-        }
+        return Optional.ofNullable(prop.getProperty("repository.type"))
+                .map(String::trim)
+                .map(type -> {
+                    try {
+                        return RepositoryType.valueOf(type);
+                    } catch (IllegalArgumentException e) {
+                        throw new RepoException("Unknown repository.type " + type, e);
+                    }
+                })
+                .orElseThrow(() -> new IllegalArgumentException("Missing property: repository.type"));
     }
 
     /**
@@ -85,11 +95,8 @@ public class RepositoryFactory {
      * @throws IllegalArgumentException if the property is missing
      */
     private String required(String key){
-        final String value = prop.getProperty(key);
-        if(value == null){
-            throw new IllegalArgumentException("Missing property: " + key);
-        }
-        return value;
+        return Optional.ofNullable(prop.getProperty(key))
+                .orElseThrow(() -> new IllegalArgumentException("Missing property: " + key));
     }
 
 }
