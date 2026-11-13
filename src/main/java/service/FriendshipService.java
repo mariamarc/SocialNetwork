@@ -67,22 +67,22 @@ public class FriendshipService {
      * @throws exception.RepoException if writing to file fails
      */
     public void createFriendship(Long idUser1, Long idUser2) {
-        User u1 = userRepo.findOne(idUser1);
-        User u2 = userRepo.findOne(idUser2);
-
-        if (u1 == null || u2 == null) {
-            throw new ServiceException("One or both users do not exist!\n");
-        }
+        Optional.ofNullable(userRepo.findOne(idUser1))
+                .orElseThrow(() -> new ServiceException("The first user does not exist!\n"));
+        Optional.ofNullable(userRepo.findOne(idUser2))
+                .orElseThrow(() -> new ServiceException("The second user does not exist!\n"));
 
         Friendship friendship = new Friendship(idUser1, idUser2, LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES));
 
-        if (friendshipRepo.findOne(friendship.getId()) != null) {
+        // If a friendship is found with this ID, throw an exception
+        Optional.ofNullable(friendshipRepo.findOne(friendship.getId())).ifPresent(existing -> {
             throw new ServiceException("These users are already friends!");
-        }
+        });
 
-        if (friendshipRepo.save(friendship) != null) {
+        // If save returns a non-null value, it means a conflict occurred
+        Optional.ofNullable(friendshipRepo.save(friendship)).ifPresent(failed -> {
             throw new ServiceException("The friendship could not be saved!");
-        }
+        });
     }
 
 
@@ -95,10 +95,9 @@ public class FriendshipService {
     public void deleteFriendship(Long user1Id, Long user2Id) {
         Tuple<Long, Long> friendshipId = new Tuple<>(Math.min(user1Id, user2Id), Math.max(user1Id, user2Id));
 
-        Friendship deleted = friendshipRepo.delete(friendshipId);
-        if (deleted == null) {
-            throw new ServiceException("The friendship with ID " + friendshipId + " does not exist!");
-        }
+        // If delete returns null (meaning it didn't exist), throw an exception
+        Optional.ofNullable(friendshipRepo.delete(friendshipId))
+                .orElseThrow(() -> new ServiceException("The friendship with ID " + friendshipId + " does not exist!"));
     }
 
     /**

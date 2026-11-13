@@ -5,6 +5,7 @@ import exception.ServiceException;
 import repo.Repository;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Predicate;
 
 /**
@@ -34,9 +35,9 @@ public class UserService {
         User user = new User(firstName, lastName);
         user.setId(id);
 
-        if (userRepo.save(user) != null) {
+        Optional.ofNullable(userRepo.save(user)).ifPresent(existingUser -> {
             throw new ServiceException("User with id " + id + " already exists!");
-        }
+        });
     }
 
     /**
@@ -46,9 +47,8 @@ public class UserService {
      * @throws ServiceException if the user does not exist
      */
     public void removeUser(Long id) {
-        if (userRepo.findOne(id) == null) {
-            throw new ServiceException("User with id " + id + " does not exist!\n");
-        }
+        Optional.ofNullable(userRepo.findOne(id))
+                .orElseThrow(() -> new ServiceException("User with id " + id + " does not exist!\n"));
 
         friendshipService.removeFriendshipsOf(id);
         userRepo.delete(id);
@@ -63,17 +63,15 @@ public class UserService {
      * @throws ServiceException if the user was not found
      */
     public void updateUser(Long id, String firstName, String lastName) {
-        User existing = userRepo.findOne(id);
-        if (existing == null) {
-            throw new ServiceException("User with ID " + id + " does not exist!\n");
-        }
+        User existing = Optional.ofNullable(userRepo.findOne(id))
+                .orElseThrow(() -> new ServiceException("User with ID " + id + " does not exist!\n"));
 
         existing.setFirstName(firstName);
         existing.setLastName(lastName);
 
-        if (userRepo.update(existing) != null) {
+        Optional.ofNullable(userRepo.update(existing)).ifPresent(failedUpdate -> {
             throw new ServiceException("Update failed!");
-        }
+        });
     }
 
     /**
@@ -84,11 +82,8 @@ public class UserService {
      * @throws ServiceException if the user does not exist
      */
     public User getUser(Long id) {
-        User user = userRepo.findOne(id);
-        if (user == null) {
-            throw new ServiceException("User with ID " + id + " was not found!");
-        }
-        return user;
+        return Optional.ofNullable(userRepo.findOne(id))
+                .orElseThrow(() -> new ServiceException("User with ID " + id + " was not found!"));
     }
 
     /**
