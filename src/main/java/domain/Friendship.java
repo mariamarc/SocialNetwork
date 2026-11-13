@@ -37,6 +37,15 @@ public class Friendship extends Entity<Tuple<Long, Long>> {
     }
 
     /**
+     * Get other user id that the current user is friends with
+     * @param userId the given id
+     * @return the other user id from the friendship
+     */
+    public Long getOtherUserId(Long userId) {
+        return getFirstUserId().equals(userId) ? getSecondUserId() : getFirstUserId();
+    }
+
+    /**
      * Returns the start date and time of the friendship.
      * @return the friendship start date and time
      */

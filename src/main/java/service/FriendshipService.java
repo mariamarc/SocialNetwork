@@ -3,15 +3,15 @@ package service;
 import domain.Friendship;
 import domain.Tuple;
 import domain.User;
+import domain.criteria.UserCriteria;
 import exception.ServiceException;
 import repo.Repository;
 
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 
 /**
@@ -33,21 +33,29 @@ public class FriendshipService {
      * @return list of friend users
      */
     public List<User> getFriends(Long userId){
-        List<User> friends = new ArrayList<>();
-        for(Friendship f : friendshipRepo.findAll()){
-            if(f.involvesUser(userId)){
-                long user1Id = f.getFirstUserId();
-                long user2Id = f.getSecondUserId();
 
-                if(userId.equals(user1Id)){
-                    friends.add(userRepo.findOne(user2Id));
-                }
-                else {
-                    friends.add(userRepo.findOne(user1Id));
-                }
-            }
-        }
-        return friends;
+        return friendshipRepo.toStream().filter(f -> f.involvesUser(userId))
+                .map(f -> f.getOtherUserId(userId))
+                .map(userRepo::findOne)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toList());
+
+//        List<User> friends = new ArrayList<>();
+//        for(Friendship f : friendshipRepo.findAll()){
+//            if(f.involvesUser(userId)){
+//                long user1Id = f.getFirstUserId();
+//                long user2Id = f.getSecondUserId();
+//
+//                if(userId.equals(user1Id)){
+//                    friends.add(userRepo.findOne(user2Id));
+//                }
+//                else {
+//                    friends.add(userRepo.findOne(user1Id));
+//                }
+//            }
+//        }
+//        return friends;
+
     }
 
     /**
@@ -107,51 +115,69 @@ public class FriendshipService {
      * @throws IllegalArgumentException if userId is null
      */
     public void removeFriendshipsOf(Long userId) {
-        List<Tuple<Long, Long>> toDelete = new ArrayList<>();
-        for (Friendship f : friendshipRepo.findAll()) {
-            if (f.involvesUser(userId)) {
-                toDelete.add(f.getId());
-            }
-        }
-        for (Tuple<Long, Long> id : toDelete) {
-            friendshipRepo.delete(id);
-        }
+
+        List<Tuple<Long,Long>> toDeleteIds = friendshipRepo.toStream()
+                .filter(f -> f.involvesUser(userId))
+                .map(Friendship::getId)
+                .toList();
+
+        toDeleteIds.forEach(friendshipRepo::delete);
+
+//        List<Tuple<Long, Long>> toDelete = new ArrayList<>();
+//
+//        for (Friendship f : friendshipRepo.findAll()) {
+//            if (f.involvesUser(userId)) {
+//                toDelete.add(f.getId());
+//            }
+//        }
+//        for (Tuple<Long, Long> id : toDelete) {
+//            friendshipRepo.delete(id);
+//        }
     }
 
-
     /**
-     * Finds all communities in the social network
-     * @return all communities (a list of lists of users)
+     * Returns a list of users which don't have friends
+     * @return the list of users that don't have friends
      */
-    private List<List<User>> findCommunities() {
-        List<List<User>> communities = new ArrayList<>();
-        Set<Long> visited = new HashSet<>();
-
-        for (User user : userRepo.findAll()) {
-            if (!visited.contains(user.getId())) {
-                List<User> community = new ArrayList<>();
-                dfs(user, visited, community);
-                communities.add(community);
-            }
-        }
-        return communities;
+    public List<User> getUsersWithoutFriends() {
+        Set<Long> withFriends = friendshipRepo.toStream()
+                .flatMap(f -> Stream.of(f.getFirstUserId(), f.getSecondUserId()))
+                .collect(Collectors.toSet());
+        return userRepo.findAll(UserCriteria.withoutFriends(withFriends));
     }
 
     /**
      * DFS algorithm for traversing connected components
      * @param current current user (node)
      * @param visited set of already visited user IDs
-     * @param community list of users in the current community
      */
-    private void dfs(User current, Set<Long> visited, List<User> community) {
+    private void dfs(User current, Set<Long> visited) {
         visited.add(current.getId());
-        community.add(current);
+        getFriends(current.getId()).stream()
+                .filter(f -> !visited.contains(f.getId()))
+                .forEach(f -> dfs(f, visited));
+    }
 
-        for (User friend : getFriends(current.getId())) {
-            if (!visited.contains(friend.getId())) {
-                dfs(friend, visited, community);
-            }
-        }
+    /**
+     * Finds the community of a given user
+     * @param start the given user
+     * @return the community of a given user (using DFS algorithm)
+     */
+    private Set<Long> communityOf(User start) {
+        Set<Long> visited = new HashSet<>();
+        dfs(start, visited);
+        return visited; // the visited set is the community
+    }
+
+    /**
+     * Finds all communities in the social network
+     * @return all communities (a list of lists of users)
+     */
+    private List<Set<Long>> findCommunities() {
+        return userRepo.toStream()
+                .map(this::communityOf)
+                .distinct()                   // users in the same community give equal sets
+                .collect(Collectors.toList());
     }
 
     /**
@@ -163,37 +189,6 @@ public class FriendshipService {
     }
 
     /**
-     * Finds the most sociable community (having the longest path)
-     * @return list of users in the most sociable community
-     */
-    public List<User> getMostSociableCommunity() {
-        List<User> bestCommunity = new ArrayList<>();
-        int bestLength = -1;
-
-        for (List<User> community : findCommunities()) {
-            int length = longestPathInCommunity(community);
-            if (length > bestLength) {
-                bestLength = length;
-                bestCommunity = community;
-            }
-        }
-        return bestCommunity;
-    }
-
-    /**
-     * Finds the length of the longest path in a community (connected component)
-     * @param community the community to find the longest path in
-     * @return the length of the longest path
-     */
-    private int longestPathInCommunity(List<User> community) {
-        int best = 0;
-        for (User start : community) {
-            best = Math.max(best, longestPathFrom(start, new HashSet<>()));
-        }
-        return best;
-    }
-
-    /**
      * Calculates the longest path in a community starting from a given user
      * @param current current user from which to start searching
      * @param onPath set of user IDs currently traversed on the path
@@ -201,14 +196,102 @@ public class FriendshipService {
      */
     private int longestPathFrom(User current, Set<Long> onPath) {
         onPath.add(current.getId());
-
-        int best = 0;
-        for (User friend : getFriends(current.getId())) {
-            if (!onPath.contains(friend.getId())) {
-                best = Math.max(best, 1 + longestPathFrom(friend, onPath));
-            }
-        }
-        onPath.remove(current.getId());   // backtrack
+        int best = getFriends(current.getId()).stream()
+                .filter(f -> !onPath.contains(f.getId()))
+                .mapToInt(f -> 1 + longestPathFrom(f, onPath))
+                .max()
+                .orElse(0);
+        onPath.remove(current.getId());       // backtrack, after the terminal operation finished
         return best;
     }
+
+    /**
+     * Finds the length of the longest path in a community (connected component)
+     * @param community the community to find the longest path in
+     * @return the length of the longest path
+     */
+    private int longestPathInCommunity(Set<Long> community) {
+        return community.stream()
+                .map(userRepo::findOne)
+                .mapToInt(u -> longestPathFrom(u, new HashSet<>()))
+                .max()
+                .orElse(0);
+    }
+
+    /**
+     * Converts a set of ids to the list of users corresponding to the ids
+     * @param ids the set of longs
+     * @return a list of users
+     */
+    private List<User> toUsers(Set<Long> ids) {
+        return ids.stream()
+                .map(userRepo::findOne)
+                .sorted(Comparator.comparing(User::getId))
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Finds the most sociable community (having the longest path)
+     * @return list of users in the most sociable community
+     */
+    public List<User> getMostSociableCommunity() {
+        return findCommunities().stream()
+                .max(Comparator.comparingInt(this::longestPathInCommunity))
+                .map(this::toUsers)
+                .orElse(Collections.emptyList());
+    }
+
+
+
+//    /**
+//     * Finds the most sociable community (having the longest path)
+//     * @return list of users in the most sociable community
+//     */
+////    public List<User> getMostSociableCommunity() {
+////        List<User> bestCommunity = new ArrayList<>();
+////        int bestLength = -1;
+////
+////        for (List<User> community : findCommunities()) {
+////            int length = longestPathInCommunity(community);
+////            if (length > bestLength) {
+////                bestLength = length;
+////                bestCommunity = community;
+////            }
+////        }
+////        return bestCommunity;
+////        return null;
+////    }
+//
+//    /**
+//     * Finds the length of the longest path in a community (connected component)
+//     * @param community the community to find the longest path in
+//     * @return the length of the longest path
+//     */
+////    private int longestPathInCommunity(List<User> community) {
+////        int best = 0;
+////        for (User start : community) {
+////            best = Math.max(best, longestPathFrom(start, new HashSet<>()));
+////        }
+////        return best;
+////    }
+//
+//    /**
+//     * Calculates the longest path in a community starting from a given user
+//     * @param current current user from which to start searching
+//     * @param onPath set of user IDs currently traversed on the path
+//     * @return length of the longest path starting from current
+//     */
+////    private int longestPathFrom(User current, Set<Long> onPath) {
+////        onPath.add(current.getId());
+////
+////        int best = 0;
+////        for (User friend : getFriends(current.getId())) {
+////            if (!onPath.contains(friend.getId())) {
+////                best = Math.max(best, 1 + longestPathFrom(friend, onPath));
+////            }
+////        }
+////        onPath.remove(current.getId());   // backtrack
+////        return best;
+////    }
+
 }
