@@ -2,6 +2,13 @@ package repo;
 
 import domain.Entity;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import java.util.stream.StreamSupport;
+
 /**
  * Interface defining CRUD methods with a unique ID and entity type
  * @param <ID> the unique ID type
@@ -22,6 +29,37 @@ public interface Repository<ID, E extends Entity<ID>> {
      * @return all entities
      */
     public Iterable<E> findAll();
+
+    /**
+     * Streams all entities of this repository.
+     * @return a sequential stream over the stored entities
+     */
+    default Stream<E> toStream() {
+        return StreamSupport.stream(findAll().spliterator(), false);
+    }
+
+    /**
+     * Finds a list of entities that satisfy a given condition
+     * @param p the condition that the entities must satisfy
+     * @return the list with the entities that satisfy p
+     * @throws IllegalArgumentException if p is null
+     */
+    default List<E> findAll(Predicate<E> p){
+        if(p == null){
+            throw new IllegalArgumentException("Predicate must not be null!\n");
+        }
+
+//        List<E> l = new ArrayList<>();
+//        for(E entity : findAll())
+//        {
+//            if(p.test(entity))
+//            {
+//                l.add(entity);
+//            }
+//        }
+
+        return toStream().filter(p).collect(Collectors.toList());
+    }
 
     // CRUD (CREATE, READ, UPDATE, DELETE)
 
