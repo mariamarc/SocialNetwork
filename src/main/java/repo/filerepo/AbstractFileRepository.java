@@ -7,7 +7,14 @@ import exception.ValidationException;
 import repo.InMemoryRepository;
 
 import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.format.DateTimeParseException;
+import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 public abstract class AbstractFileRepository<ID, E extends Entity<ID>> extends InMemoryRepository<ID, E> {
 
@@ -44,29 +51,60 @@ public abstract class AbstractFileRepository<ID, E extends Entity<ID>> extends I
 //            throw new IllegalArgumentException("File not found on classpath: " + fileName);
 //        }
 
-        try (BufferedReader reader = new BufferedReader(new FileReader(fileName))) {
-            String line;
-            int lineNr = 0;
-            while ((line = reader.readLine()) != null) {
-                lineNr++;
-                if (line.isBlank())
-                    continue;
-
-                try{
-                    E entity = extractEntity(line);
-                    if(super.save(entity) != null){
-                        throw new RepoException(fileName + ", line " + lineNr + ": duplicate id");
-                    }
-                } catch (NumberFormatException | DateTimeParseException | ValidationException e){
-                    throw new RepoException(fileName + ", line " + lineNr + ": " + e.getMessage(), e);
-                }
-
-            }
-        } catch (FileNotFoundException e) {
-            //System.out.println("File not found!");
+        Path path = Path.of(fileName);
+        if(!Files.exists(path)){
             return;
-        } catch (IOException e) {
-            throw new RepoException("Error reading file " + fileName + "\n", e);
+        }
+
+        List<String> lines;
+        try (Stream<String> s = Files.lines(path, StandardCharsets.UTF_8)) {   // the stream keeps the file open
+            lines = s.toList();
+        } catch (IOException | UncheckedIOException e) {
+            throw new RepoException("Cannot read " + fileName, e);
+        }
+        IntStream.range(0, lines.size())
+                .filter(i -> !lines.get(i).isBlank())
+                .forEach(i -> loadLine(i + 1, lines.get(i)));
+
+//        try (BufferedReader reader = new BufferedReader(new FileReader(fileName))) {
+//            String line;
+//            int lineNr = 0;
+//            while ((line = reader.readLine()) != null) {
+//                lineNr++;
+//                if (line.isBlank())
+//                    continue;
+//
+//                try{
+//                    E entity = extractEntity(line);
+//                    if(super.save(entity) != null){
+//                        throw new RepoException(fileName + ", line " + lineNr + ": duplicate id");
+//                    }
+//                } catch (NumberFormatException | DateTimeParseException | ValidationException e){
+//                    throw new RepoException(fileName + ", line " + lineNr + ": " + e.getMessage(), e);
+//                }
+//
+//            }
+//        } catch (FileNotFoundException e) {
+//            //System.out.println("File not found!");
+//            return;
+//        } catch (IOException e) {
+//            throw new RepoException("Error reading file " + fileName + "\n", e);
+//        }
+    }
+
+    /**
+     * Loads a line
+     * @param lineNo line number
+     * @param line the line
+     * @throws RepoException if the line is corrupt
+     */
+    private void loadLine(int lineNo, String line) {
+        try {
+            if (super.save(extractEntity(line)) != null) {
+                throw new RepoException(fileName + ", line " + lineNo + ": duplicate id");
+            }
+        } catch (NumberFormatException | DateTimeParseException | ValidationException e) {
+            throw new RepoException(fileName + ", line " + lineNo + ": " + e.getMessage(), e);
         }
     }
 
@@ -75,16 +113,30 @@ public abstract class AbstractFileRepository<ID, E extends Entity<ID>> extends I
      * @throws RepoException if writing to file fails
      */
     private void writeToFile(){
-        try(BufferedWriter writer = new BufferedWriter(new FileWriter(fileName))){
-            for(E entity : super.findAll()){
-                String entityStr = createEntityAsString(entity);
-                writer.write(entityStr);
-                writer.newLine();
+
+        Path path = Path.of(fileName);
+        try {
+            if (path.getParent() != null) {
+                Files.createDirectories(path.getParent());
             }
+            List<String> lines = super.toStream()
+                    .map(this::createEntityAsString)
+                    .collect(Collectors.toList());
+            Files.write(path, lines, StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new RepoException("Cannot write " + fileName, e);
         }
-        catch (IOException e){
-            throw new RepoException("File " + fileName + " could not be opened\n", e);
-        }
+
+//        try(BufferedWriter writer = new BufferedWriter(new FileWriter(fileName))){
+//            for(E entity : super.findAll()){
+//                String entityStr = createEntityAsString(entity);
+//                writer.write(entityStr);
+//                writer.newLine();
+//            }
+//        }
+//        catch (IOException e){
+//            throw new RepoException("File " + fileName + " could not be opened\n", e);
+//        }
 
     }
 
