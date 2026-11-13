@@ -11,6 +11,8 @@ import service.UserService;
 import java.util.List;
 import java.util.Scanner;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
+import java.util.stream.StreamSupport;
 
 /**
  * Console UI interface for the social network.
@@ -28,106 +30,102 @@ public class ConsoleUI {
     }
 
     public void run() {
-        while (true) {
-            printMenu();
-            System.out.print(">>> ");
-            String command = scanner.nextLine().trim();
+        printMenu();
+        System.out.print(">>> ");
+        String command = scanner.nextLine().trim();
 
-            switch (command) {
-                // Users
-                case "1" :
-                    try {
-                        uiAddUser();
-                        break;
-                    } catch (UnsupportedOperationException e){
-                        System.out.println("Application stopped: " + e.getMessage());
-                        break;
-                    }
-                case "2" :
-                    try {
-                        uiUpdateUser();
-                        break;
-                    } catch (UnsupportedOperationException e){
-                        System.out.println("Application stopped: " + e.getMessage());
-                        break;
-                    }
-
-                case "3" :
-                    try {
-                        uiRemoveUser();
-                        break;
-                    } catch (UnsupportedOperationException e){
-                        System.out.println("Application stopped: " + e.getMessage());
-                        break;
-                    }
-                case "4" :
-                    try {
-                        uiShowAllUsers();
-                        break;
-                    } catch (UnsupportedOperationException e){
-                        System.out.println("Application stopped: " + e.getMessage());
-                        break;
-                    }
-                case "4.1" :
-                    try{
-                        uiShowAllUsersWithGivenName();
-                        break;
-                    } catch (UnsupportedOperationException e){
-                        System.out.println("Application stopped: " + e.getMessage());
-                        break;
-                    }
-                // Friendships
-                case "5" :
-                    try {
-                        uiAddFriendship();
-                        break;
-                    } catch (UnsupportedOperationException e){
-                        System.out.println("Application stopped: " + e.getMessage());
-                        break;
-                    }
-
-                case "6" :
-                    try {
-                        uiRemoveFriendshipById();
-                        break;
-                    } catch (UnsupportedOperationException e){
-                        System.out.println("Application stopped: " + e.getMessage());
-                        break;
-                    }
-
-                case "7" :
-                    try{
-                        uiShowAllFriendships();
-                        break;
-                    } catch (UnsupportedOperationException e){
-                        System.out.println("Application stopped: " + e.getMessage());
-                    }
+        switch (command) {
+            // Users
+            case "1":
+                try {
+                    uiAddUser();
                     break;
-
-                // Communities / Graph
-                case "8" :
-                    try{
-                        uiShowNumberOfCommunities();
-                    } catch (UnsupportedOperationException e){
-                        System.out.println("Application stopped: " + e.getMessage());
-                    }
+                } catch (UnsupportedOperationException e) {
+                    System.out.println("Application stopped: " + e.getMessage());
                     break;
-                case "9" :
-                    try{
-                        uiShowMostSociableCommunity();
-                    } catch (UnsupportedOperationException e){
-                        System.out.println("Application stopped: " + e.getMessage());
-                    }
-                    break;
-
-                case "0" : {
-                    System.out.println("Bye bye <3\n");
-                    return;
                 }
-                default : System.out.println("Invalid option! Try again.\n");
-            }
-            System.out.println();
+            case "2":
+                try {
+                    uiUpdateUser();
+                    break;
+                } catch (UnsupportedOperationException e) {
+                    System.out.println("Application stopped: " + e.getMessage());
+                    break;
+                }
+            case "3":
+                try {
+                    uiRemoveUser();
+                    break;
+                } catch (UnsupportedOperationException e) {
+                    System.out.println("Application stopped: " + e.getMessage());
+                    break;
+                }
+            case "4":
+                try {
+                    uiShowAllUsers();
+                    break;
+                } catch (UnsupportedOperationException e) {
+                    System.out.println("Application stopped: " + e.getMessage());
+                    break;
+                }
+            case "4.1":
+                try {
+                    uiShowAllUsersWithGivenName();
+                    break;
+                } catch (UnsupportedOperationException e) {
+                    System.out.println("Application stopped: " + e.getMessage());
+                    break;
+                }
+                // Friendships
+            case "5":
+                try {
+                    uiAddFriendship();
+                    break;
+                } catch (UnsupportedOperationException e) {
+                    System.out.println("Application stopped: " + e.getMessage());
+                    break;
+                }
+            case "6":
+                try {
+                    uiRemoveFriendshipById();
+                    break;
+                } catch (UnsupportedOperationException e) {
+                    System.out.println("Application stopped: " + e.getMessage());
+                    break;
+                }
+            case "7":
+                try {
+                    uiShowAllFriendships();
+                    break;
+                } catch (UnsupportedOperationException e) {
+                    System.out.println("Application stopped: " + e.getMessage());
+                }
+                break;
+            // Communities / Graph
+            case "8":
+                try {
+                    uiShowNumberOfCommunities();
+                } catch (UnsupportedOperationException e) {
+                    System.out.println("Application stopped: " + e.getMessage());
+                }
+                break;
+            case "9":
+                try {
+                    uiShowMostSociableCommunity();
+                } catch (UnsupportedOperationException e) {
+                    System.out.println("Application stopped: " + e.getMessage());
+                }
+                break;
+            case "0":
+                System.out.println("Bye bye <3\n");
+                return; // This exits the recursion and stops the program
+            default:
+                System.out.println("Invalid option! Try again.\n");
         }
+        System.out.println();
+
+        // Recursion replaces the while(true) loop
+        run();
     }
 
     private void printMenu() {
@@ -200,28 +198,25 @@ public class ConsoleUI {
 
     private void uiShowAllUsers() {
         System.out.println("\n--- Users List ---");
-        boolean exists = false;
-        for (User user : userService.getAllUsers()) {
-            exists = true;
-            System.out.print(user.toString() + " | Friends: [");
-            List<User> friends = friendshipService.getFriends(user.getId());
-            //System.out.println(friends.size());
-            for (int i = 0; i < friends.size(); i++) {
-                User friend = friends.get(i);
-                System.out.print(friend.getFirstName() + " " + friend.getLastName()
-                        + " (ID: " + friend.getId() + ")");
-                if (i < friends.size() - 1) {
-                    System.out.print(", ");
-                }
-            }
-            System.out.println("]");
-        }
-        if (!exists) {
+
+        List<User> users = StreamSupport.stream(userService.getAllUsers().spliterator(), false).toList();
+
+        if (users.isEmpty()) {
             System.out.println("(No registered users)");
+        } else {
+            // Replaced the main for loop with .forEach()
+            users.forEach(user -> {
+                // Replaced the inner for loop with a stream mapping and joining
+                String friendsList = friendshipService.getFriends(user.getId()).stream()
+                        .map(friend -> friend.getFirstName() + " " + friend.getLastName() + " (ID: " + friend.getId() + ")")
+                        .collect(Collectors.joining(", "));
+
+                System.out.println(user.toString() + " | Friends: [" + friendsList + "]");
+            });
         }
     }
 
-    private void uiShowAllUsersWithGivenName(){
+    private void uiShowAllUsersWithGivenName() {
         System.out.print("Last name (empty to skip): ");
         String lastName = scanner.nextLine().trim();
         System.out.print("First name starts with (empty to skip): ");
@@ -239,6 +234,7 @@ public class ConsoleUI {
         if (found.isEmpty()) {
             System.out.println("No users found.");
         } else {
+            // Uses Method Reference (1)
             found.forEach(System.out::println);
         }
     }
@@ -279,13 +275,14 @@ public class ConsoleUI {
 
     private void uiShowAllFriendships() {
         System.out.println("\n--- Friendships List ---");
-        boolean exists = false;
-        for (Friendship f : friendshipService.getAllFriendships()) {
-            exists = true;
-            System.out.println(f.toString());
-        }
-        if (!exists) {
+
+        List<Friendship> friendships = StreamSupport.stream(friendshipService.getAllFriendships().spliterator(), false).toList();
+
+        if (friendships.isEmpty()) {
             System.out.println("(No registered friendships)");
+        } else {
+            // Replaced the for loop with .forEach and a Method Reference (2)
+            friendships.forEach(System.out::println);
         }
     }
 
@@ -304,8 +301,10 @@ public class ConsoleUI {
         }
 
         System.out.println("Most sociable community (longest path):");
-        for (User u : community) {
-            System.out.println("- " + u.getFirstName() + " " + u.getLastName() + " (ID: " + u.getId() + ")");
-        }
+
+        // Replaced the for loop with a Stream and a Method Reference (3 & 4)
+        community.stream()
+                .map(u -> "- " + u.getFirstName() + " " + u.getLastName() + " (ID: " + u.getId() + ")")
+                .forEach(System.out::println);
     }
 }
