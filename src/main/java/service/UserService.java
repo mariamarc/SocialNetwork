@@ -4,6 +4,9 @@ import domain.User;
 import exception.ServiceException;
 import repo.Repository;
 
+import java.util.List;
+import java.util.function.Predicate;
+
 /**
  * Manages user-related operations.
  */
@@ -94,5 +97,14 @@ public class UserService {
      */
     public Iterable<User> getAllUsers() {
         return userRepo.findAll();
+    }
+
+    /**
+     * Returns all existing users with a satisfied condition
+     * @param p the given condition that users must respect
+     * @return the list of users satisfying the condition
+     */
+    public List<User> findAll(Predicate<User> p){
+        return userRepo.findAll(p);
     }
 }

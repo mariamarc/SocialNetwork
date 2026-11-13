@@ -2,6 +2,7 @@ package ui;
 
 import domain.Friendship;
 import domain.User;
+import domain.criteria.UserCriteria;
 import exception.ServiceException;
 import exception.ValidationException;
 import service.FriendshipService;
@@ -9,6 +10,7 @@ import service.UserService;
 
 import java.util.List;
 import java.util.Scanner;
+import java.util.function.Predicate;
 
 /**
  * Console UI interface for the social network.
@@ -66,7 +68,14 @@ public class ConsoleUI {
                         System.out.println("Application stopped: " + e.getMessage());
                         break;
                     }
-
+                case "4.1" :
+                    try{
+                        uiShowAllUsersWithGivenName();
+                        break;
+                    } catch (UnsupportedOperationException e){
+                        System.out.println("Application stopped: " + e.getMessage());
+                        break;
+                    }
                 // Friendships
                 case "5" :
                     try {
@@ -128,6 +137,7 @@ public class ConsoleUI {
         System.out.println(" 2. Update User");
         System.out.println(" 3. Remove User");
         System.out.println(" 4. Display All Users");
+        System.out.println(" 4.1. Display All Users Having a Given Name");
         System.out.println("--- Friendships <3 ---");
         System.out.println(" 5. Add Friendship");
         System.out.println(" 6. Remove Friendship");
@@ -208,6 +218,28 @@ public class ConsoleUI {
         }
         if (!exists) {
             System.out.println("(No registered users)");
+        }
+    }
+
+    private void uiShowAllUsersWithGivenName(){
+        System.out.print("Last name (empty to skip): ");
+        String lastName = scanner.nextLine().trim();
+        System.out.print("First name starts with (empty to skip): ");
+        String prefix = scanner.nextLine().trim();
+
+        Predicate<User> filter = u -> true;
+        if (!lastName.isBlank()) {
+            filter = filter.and(UserCriteria.byLastName(lastName));
+        }
+        if (!prefix.isBlank()) {
+            filter = filter.and(UserCriteria.nameStartsWith(prefix));
+        }
+
+        List<User> found = userService.findAll(filter);
+        if (found.isEmpty()) {
+            System.out.println("No users found.");
+        } else {
+            found.forEach(System.out::println);
         }
     }
 
