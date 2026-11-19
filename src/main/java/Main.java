@@ -34,7 +34,13 @@ public class Main {
                 }
             });
 
-            final Repository<Long, User> userRepo = new RepositoryFactory(loadProperties()).createUserRepository(NameToShortValidator);
+            Validator<User> NameToLongValidator = NameToShortValidator.andThen(u ->{
+                if(u.getFirstName().length() > 15 || u.getLastName().length() > 15){
+                    throw new ValidationException("Each name should be shorter than 15 characters!\n");
+                }
+            });
+
+            final Repository<Long, User> userRepo = new RepositoryFactory(loadProperties()).createUserRepository(NameToLongValidator);
 
             Validator<Friendship> friendshipValidator = new FriendshipValidator(userRepo);
             final Repository<Tuple<Long, Long>, Friendship> friendshipRepo = new RepositoryFactory(loadProperties()).createFriendshipRepository(friendshipValidator);
