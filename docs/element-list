@@ -1,5 +1,6 @@
 unnamed package
 domain
+domain.criteria
 domain.validator
 exception
 org.example
