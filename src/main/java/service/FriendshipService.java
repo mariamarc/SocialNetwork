@@ -121,17 +121,6 @@ public class FriendshipService {
                 .toList();
 
         toDeleteIds.forEach(friendshipRepo::delete);
-
-//        List<Tuple<Long, Long>> toDelete = new ArrayList<>();
-//
-//        for (Friendship f : friendshipRepo.findAll()) {
-//            if (f.involvesUser(userId)) {
-//                toDelete.add(f.getId());
-//            }
-//        }
-//        for (Tuple<Long, Long> id : toDelete) {
-//            friendshipRepo.delete(id);
-//        }
     }
 
     /**

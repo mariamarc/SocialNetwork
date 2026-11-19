@@ -58,7 +58,7 @@ public abstract class AbstractFileRepository<ID, E extends Entity<ID>> extends I
 
         List<String> lines;
         try (Stream<String> s = Files.lines(path, StandardCharsets.UTF_8)) {   // the stream keeps the file open
-            lines = s.toList();
+            lines = s.collect(Collectors.toList());
         } catch (IOException | UncheckedIOException e) {
             throw new RepoException("Cannot read " + fileName, e);
         }
