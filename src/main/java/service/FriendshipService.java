@@ -39,23 +39,6 @@ public class FriendshipService {
                 .map(userRepo::findOne)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toList());
-
-//        List<User> friends = new ArrayList<>();
-//        for(Friendship f : friendshipRepo.findAll()){
-//            if(f.involvesUser(userId)){
-//                long user1Id = f.getFirstUserId();
-//                long user2Id = f.getSecondUserId();
-//
-//                if(userId.equals(user1Id)){
-//                    friends.add(userRepo.findOne(user2Id));
-//                }
-//                else {
-//                    friends.add(userRepo.findOne(user1Id));
-//                }
-//            }
-//        }
-//        return friends;
-
     }
 
     /**
@@ -68,9 +51,9 @@ public class FriendshipService {
      */
     public void createFriendship(Long idUser1, Long idUser2) {
         Optional.ofNullable(userRepo.findOne(idUser1))
-                .orElseThrow(() -> new ServiceException("The first user does not exist!\n"));
+                .orElseThrow(() -> new ServiceException("The first user does not exist!"));
         Optional.ofNullable(userRepo.findOne(idUser2))
-                .orElseThrow(() -> new ServiceException("The second user does not exist!\n"));
+                .orElseThrow(() -> new ServiceException("The second user does not exist!"));
 
         Friendship friendship = new Friendship(idUser1, idUser2, LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES));
 
