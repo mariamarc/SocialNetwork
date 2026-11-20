@@ -29,9 +29,9 @@ public class FriendshipValidator implements Validator<Friendship>{
 
         StringBuilder errors = new StringBuilder();
 
-        if(friendship.getId() == null){
-            errors.append("Friendship ID cannot be null!\n");
-        }
+//        if(friendship.getId() == null){
+//            errors.append("Friendship ID cannot be null!\n");
+//        }
 
         if(friendship.getFirstUserId() == null || friendship.getSecondUserId() == null){
             errors.append("User IDs cannot be null! Choose users to form the friendship!\n");
