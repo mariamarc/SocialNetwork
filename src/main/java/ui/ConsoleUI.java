@@ -149,17 +149,14 @@ public class ConsoleUI {
 
     private void uiAddUser() {
         try {
-            System.out.print("Enter User ID: ");
-            Long id = Long.parseLong(scanner.nextLine().trim());
             System.out.print("Enter first name: ");
             String firstName = scanner.nextLine().trim();
             System.out.print("Enter last name: ");
             String lastName = scanner.nextLine().trim();
 
-            userService.addUser(id, firstName, lastName);
-            System.out.println("User added successfully!");
-        } catch (NumberFormatException e) {
-            System.out.println("Error: ID must be an integer number!");
+            long userId = userService.addUser(firstName, lastName);
+            System.out.println("User added successfully with id " + userId + " !");
+
         } catch (ValidationException | ServiceException | IllegalArgumentException e) {
             System.out.println("Error: " + e.getMessage());
         }
