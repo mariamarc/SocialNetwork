@@ -3,8 +3,19 @@ package repo.dbrepo;
 
 import domain.User;
 import domain.validator.Validator;
+import exception.RepoException;
 import repo.Repository;
 import exception.ValidationException;
+
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 
 public class UserDbRepository implements Repository<Long, User> {
     private final Validator<User> validator;
@@ -25,9 +36,30 @@ public class UserDbRepository implements Repository<Long, User> {
      * @param id - the ID of the entity, cannot be null
      * @return the entity with the given ID or null if the ID does not exist
      * @throws IllegalArgumentException if id is null
+     * @throws RepoException if the connection to the database fails
      */
     public User findOne(Long id){
-        throw new UnsupportedOperationException("findOne is not implemented yet!");
+        if(id == null){
+            throw new IllegalArgumentException("Id must not be null!");
+        }
+
+        try(Connection connection = DriverManager.getConnection(dbUrl, dbUser, dbPassword);
+            PreparedStatement statement = connection.prepareStatement("SELECT * FROM users WHERE id = ?")){
+
+            statement.setLong(1, id);
+            try(ResultSet result = statement.executeQuery()){
+                if(result.next()){
+                    User user = new User(result.getString("first_name"), result.getString("last_name") );
+                    user.setId(id);
+                    return user;
+                }
+                return null;
+            }
+        }
+        catch(SQLException e){
+            throw new RepoException("Repo exception concerning database in find one: " + e.getMessage(), e);
+        }
+
     }
 
     /**
@@ -35,7 +67,28 @@ public class UserDbRepository implements Repository<Long, User> {
      * @return all entities
      */
     public Iterable<User> findAll(){
-        throw new UnsupportedOperationException("findAll is not implemented yet!");
+        List<User> users = new ArrayList<>();
+
+        try(Connection connection = DriverManager.getConnection(dbUrl, dbUser, dbPassword);
+            PreparedStatement statement = connection.prepareStatement("SELECT * FROM users ORDER BY id"))
+        {
+            try(ResultSet result = statement.executeQuery()){
+                while (result.next()) {
+                    Long id = result.getLong("id");
+                    String firstName = result.getString("first_name");
+                    String lastName = result.getString("last_name");
+
+                    User user = new User(firstName, lastName);
+                    user.setId(id);
+                    users.add(user);
+                }
+            }
+
+            return users;
+        }
+        catch(SQLException e){
+            throw new RepoException("Repo exception concerning database in find all: " + e.getMessage(), e);
+        }
     }
 
     // CRUD (CREATE, READ, UPDATE, DELETE)
@@ -48,7 +101,33 @@ public class UserDbRepository implements Repository<Long, User> {
      * @throws exception.ValidationException if entity is not valid
      */
     public User save(User entity){
-        throw new UnsupportedOperationException("save is not implemented yet!");
+        if(entity == null){
+            throw new IllegalArgumentException("Entity cannot be null!");
+        }
+
+        // validate
+        validator.validate(entity);
+
+        String sqlStatement = "INSERT INTO user(first_name,last_name) VALUES (?, ?)";
+
+        try(Connection connection = DriverManager.getConnection(dbUrl, dbUser, dbPassword);
+            PreparedStatement statement = connection.prepareStatement(sqlStatement, Statement.RETURN_GENERATED_KEYS))
+        {
+            statement.setString(1,entity.getFirstName());
+            statement.setString(2,entity.getLastName());
+            statement.executeUpdate();
+
+            try(ResultSet keys = statement.getGeneratedKeys()){
+                keys.next();
+                entity.setId(keys.getLong("id"));
+            }
+
+        }
+        catch(SQLException e){
+            throw new RepoException("Repo exception concerning database in save: " + e.getMessage(), e);
+        }
+
+        return null;
     }
 
     /**
@@ -58,7 +137,23 @@ public class UserDbRepository implements Repository<Long, User> {
      * @throws IllegalArgumentException if id is null
      */
     public User delete(Long id){
-        throw new UnsupportedOperationException("delete is not implemented yet!");
+        User found = findOne(id);
+        if(found == null){
+            return null;
+        }
+
+        try(Connection connection = DriverManager.getConnection(dbUrl, dbUser, dbPassword);
+            PreparedStatement statement = connection.prepareStatement("DELETE FROM users WHERE id = ?"))
+        {
+            statement.setLong(1,id);
+            statement.executeUpdate();
+        }
+        catch(SQLException e){
+            throw new RepoException("Repo exception concerning database in delete: " + e.getMessage(), e);
+        }
+
+        return found;
+
     }
 
     /**
@@ -69,6 +164,31 @@ public class UserDbRepository implements Repository<Long, User> {
      * @throws exception.ValidationException if entity is not valid
      */
     public User update(User entity){
-        throw new UnsupportedOperationException("update is not implemented yet!");
+        if(entity == null){
+            throw new IllegalArgumentException("Entity cannot be null!");
+        }
+
+        validator.validate(entity);
+
+        String sql = "UPDATE users SET first_name = ?, last_name = ? WHERE id = ?";
+        try (Connection connection = DriverManager.getConnection(dbUrl, dbUser, dbPassword);
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setString(1, entity.getFirstName());
+            statement.setString(2, entity.getLastName());
+            statement.setLong(3, entity.getId());
+            int rows = statement.executeUpdate();
+
+            if(rows == 0){
+                return entity;
+            }
+            else {
+                return null;
+            }
+
+        } catch (SQLException e) {
+            throw new RepoException("Repo exception concerning database in update: " + e.getMessage(), e);
+        }
+
     }
 }
