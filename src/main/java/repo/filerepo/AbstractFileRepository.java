@@ -98,17 +98,6 @@ public abstract class AbstractFileRepository<ID, E extends Entity<ID>> extends I
             throw new RepoException("Cannot write " + fileName, e);
         }
 
-//        try(BufferedWriter writer = new BufferedWriter(new FileWriter(fileName))){
-//            for(E entity : super.findAll()){
-//                String entityStr = createEntityAsString(entity);
-//                writer.write(entityStr);
-//                writer.newLine();
-//            }
-//        }
-//        catch (IOException e){
-//            throw new RepoException("File " + fileName + " could not be opened\n", e);
-//        }
-
     }
 
     /**
