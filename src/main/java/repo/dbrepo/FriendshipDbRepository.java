@@ -37,7 +37,7 @@ public class FriendshipDbRepository implements Repository<Tuple<Long, Long>, Fri
         }
 
         try(Connection connection = DriverManager.getConnection(dbUrl, dbUser, dbPassword);
-            PreparedStatement statement = connection.prepareStatement("SELECT * FROM friendships WHERE id1 = ?, id2 = ?")){
+            PreparedStatement statement = connection.prepareStatement("SELECT * FROM friendships WHERE id1 = ? AND id2 = ?")){
 
                 statement.setLong(1, id.getEntity1());
                 statement.setLong(2, id.getEntity2());
@@ -64,7 +64,7 @@ public class FriendshipDbRepository implements Repository<Tuple<Long, Long>, Fri
         List<Friendship> friendships = new ArrayList<>();
 
         try(Connection connection = DriverManager.getConnection(dbUrl, dbUser, dbPassword);
-            PreparedStatement statement = connection.prepareStatement("SELECT * FROM friendships ORDER BY id"))
+            PreparedStatement statement = connection.prepareStatement("SELECT * FROM friendships ORDER BY id1, id2"))
         {
             try(ResultSet result = statement.executeQuery()){
                 while (result.next()) {

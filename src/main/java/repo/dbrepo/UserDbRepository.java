@@ -108,7 +108,7 @@ public class UserDbRepository implements Repository<Long, User> {
         // validate
         validator.validate(entity);
 
-        String sqlStatement = "INSERT INTO user(first_name,last_name) VALUES (?, ?)";
+        String sqlStatement = "INSERT INTO users(first_name,last_name) VALUES (?, ?)";
 
         try(Connection connection = DriverManager.getConnection(dbUrl, dbUser, dbPassword);
             PreparedStatement statement = connection.prepareStatement(sqlStatement, Statement.RETURN_GENERATED_KEYS))
