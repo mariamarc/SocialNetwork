@@ -43,7 +43,7 @@ public class FriendshipDbRepository implements Repository<Tuple<Long, Long>, Fri
                 statement.setLong(2, id.getEntity2());
                 try(ResultSet result = statement.executeQuery()){
                     if(result.next()){
-                        LocalDateTime friendsFrom = LocalDateTime.parse(result.getString("friends_from"));
+                        LocalDateTime friendsFrom = result.getTimestamp("friends_from").toLocalDateTime();
                         Friendship friendship = new Friendship(id.getEntity1(), id.getEntity2(), friendsFrom);
                         friendship.setId(id);
                         return friendship;
@@ -70,7 +70,7 @@ public class FriendshipDbRepository implements Repository<Tuple<Long, Long>, Fri
                 while (result.next()) {
                     Long id1 = result.getLong("id1");
                     Long id2 = result.getLong("id2");
-                    LocalDateTime friendsFrom = LocalDateTime.parse(result.getString("friends_from"));
+                    LocalDateTime friendsFrom = result.getTimestamp("friends_from").toLocalDateTime();
 
                     Friendship friendship = new Friendship(id1, id2, friendsFrom);
                     Tuple<Long, Long> id = new Tuple<>(id1, id2);
@@ -104,20 +104,18 @@ public class FriendshipDbRepository implements Repository<Tuple<Long, Long>, Fri
         // validate
         validator.validate(entity);
 
-        String sqlStatement = "INSERT INTO friendships(id1,id2,friends_from) VALUES (?, ?, ?)";
+        String sqlStatement = "INSERT INTO friendships(id1,id2,friends_from) VALUES (?, ?, ?) ON CONFLICT (id1, id2) DO NOTHING";
 
         try(Connection connection = DriverManager.getConnection(dbUrl, dbUser, dbPassword);
-            PreparedStatement statement = connection.prepareStatement(sqlStatement, Statement.RETURN_GENERATED_KEYS))
+            PreparedStatement statement = connection.prepareStatement(sqlStatement))
         {
             statement.setLong(1,entity.getFirstUserId());
             statement.setLong(2,entity.getSecondUserId());
             statement.setTimestamp(3, Timestamp.valueOf(entity.getFriendshipStartDate()));
-            statement.executeUpdate();
+            int result = statement.executeUpdate();
 
-            try(ResultSet keys = statement.getGeneratedKeys()){
-                keys.next();
-                Tuple<Long, Long> id = new Tuple<>(keys.getLong("id1"), keys.getLong("id2"));
-                entity.setId(id);
+            if(result == 0){
+                return entity;
             }
 
         }
@@ -175,6 +173,8 @@ public class FriendshipDbRepository implements Repository<Tuple<Long, Long>, Fri
 
             Timestamp friendsFrom = Timestamp.valueOf(entity.getFriendshipStartDate());
             statement.setTimestamp(1, friendsFrom);
+            statement.setLong(2, entity.getFirstUserId());
+            statement.setLong(3, entity.getFirstUserId());
             int rows = statement.executeUpdate();
 
             if(rows == 0){

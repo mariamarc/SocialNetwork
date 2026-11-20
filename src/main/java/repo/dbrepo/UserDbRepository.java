@@ -115,7 +115,11 @@ public class UserDbRepository implements Repository<Long, User> {
         {
             statement.setString(1,entity.getFirstName());
             statement.setString(2,entity.getLastName());
-            statement.executeUpdate();
+            int result = statement.executeUpdate();
+
+            if(result == 0){
+                return entity;
+            }
 
             try(ResultSet keys = statement.getGeneratedKeys()){
                 keys.next();
