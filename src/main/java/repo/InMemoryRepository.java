@@ -1,6 +1,7 @@
 package repo;
 
 import domain.Entity;
+import domain.User;
 import domain.validator.Validator;
 
 import java.util.Collections;
@@ -59,6 +60,16 @@ public class InMemoryRepository<ID, E extends Entity<ID>> implements Repository<
         }
 
         this.validator.validate(entity);
+
+        // Only if the entity is an user (we set the id) -> for MEMORY and DATABASE
+        if(entity.getId() == null && entity instanceof User){
+            long id = toStream()
+                    .mapToLong(e -> (Long) e.getId())
+                    .max()
+                    .orElse(0) + 1;
+            ((User) entity).setId(id);
+        }
+
         if(entities.putIfAbsent(entity.getId(), entity) != null){
             return entity;
         }
@@ -89,7 +100,7 @@ public class InMemoryRepository<ID, E extends Entity<ID>> implements Repository<
     @Override
     public E update(E entity){
         if(entity == null){
-            throw new IllegalArgumentException("Entity cannot be null!\n");
+            throw new IllegalArgumentException("Entity cannot be null!");
         }
 
         validator.validate(entity);
