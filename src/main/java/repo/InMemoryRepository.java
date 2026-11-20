@@ -61,7 +61,7 @@ public class InMemoryRepository<ID, E extends Entity<ID>> implements Repository<
 
         this.validator.validate(entity);
 
-        // Only if the entity is an user (we set the id) -> for MEMORY and DATABASE
+        // Only if the entity is an user (we set the id) -> for MEMORY, FILE and DATABASE
         if(entity.getId() == null && entity instanceof User){
             long id = toStream()
                     .mapToLong(e -> (Long) e.getId())
