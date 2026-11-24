@@ -17,7 +17,7 @@ public class UserValidator implements Validator<User>{
     @Override
     public void validate(User user) throws ValidationException {
 
-        if(user.getId() == null || user.getId() <= 0){
+        if(user.getId() != null && user.getId() <= 0){
             throw new ValidationException("User ID must be a non-zero natural number!\n");
         }
 

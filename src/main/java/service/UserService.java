@@ -13,31 +13,30 @@ import java.util.function.Predicate;
  */
 public class UserService {
     private final Repository<Long, User> userRepo;
-    //private final Repository<Tuple<Long, Long>, Friendship> friendshipRepo;
     private final FriendshipService friendshipService;
 
     public UserService(Repository<Long, User> repoU, FriendshipService friendshipService){
         this.userRepo = repoU;
-        //this.friendshipRepo = repoF;
         this.friendshipService = friendshipService;
     }
 
     /**
      * Adds a new user to the network
-     * @param id id of the user
      * @param firstName first name of the user
      * @param lastName last name of the user
+     * @return the generated id of the user
      * @throws IllegalArgumentException if the given user id is null
      * @throws exception.RepoException if the user could not be written to file
      * @throws ServiceException if a user with the given id already exists
      */
-    public void addUser(Long id, String firstName, String lastName) {
+    public Long addUser(String firstName, String lastName) {
         User user = new User(firstName, lastName);
-        user.setId(id);
 
         Optional.ofNullable(userRepo.save(user)).ifPresent(existingUser -> {
-            throw new ServiceException("User with id " + id + " already exists!");
+            throw new ServiceException("User with id " + user.getId() + " already exists!");
         });
+
+        return user.getId();
     }
 
     /**
@@ -63,13 +62,13 @@ public class UserService {
      * @throws ServiceException if the user was not found
      */
     public void updateUser(Long id, String firstName, String lastName) {
-        User existing = Optional.ofNullable(userRepo.findOne(id))
-                .orElseThrow(() -> new ServiceException("User with ID " + id + " does not exist!\n"));
+        Optional.ofNullable(userRepo.findOne(id))
+                .orElseThrow(() -> new ServiceException("User with ID " + id + " does not exist!"));
 
-        existing.setFirstName(firstName);
-        existing.setLastName(lastName);
+        User newUser = new User(firstName, lastName);
+        newUser.setId(id);
 
-        Optional.ofNullable(userRepo.update(existing)).ifPresent(failedUpdate -> {
+        Optional.ofNullable(userRepo.update(newUser)).ifPresent(failedUpdate -> {
             throw new ServiceException("Update failed!");
         });
     }
