@@ -19,4 +19,8 @@ public class Pageable{
     public int getPageSize() {
         return pageSize;
     }
+
+    public int getOffset(){
+        return getPageNumber() * getPageSize();
+    }
 }
