@@ -4,8 +4,11 @@ package repo.dbrepo;
 import domain.User;
 import domain.validator.Validator;
 import exception.RepoException;
+import repo.PagingRepository;
 import repo.Repository;
 import exception.ValidationException;
+import util.paging.Page;
+import util.paging.Pageable;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -17,7 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-public class UserDbRepository implements Repository<Long, User> {
+public class UserDbRepository implements PagingRepository<Long, User> {
     private final Validator<User> validator;
     private final String dbUrl;
     private final String dbUser;
@@ -192,6 +195,47 @@ public class UserDbRepository implements Repository<Long, User> {
 
         } catch (SQLException e) {
             throw new RepoException("Repo exception concerning database in update: " + e.getMessage(), e);
+        }
+
+    }
+
+
+    public Page<User> findAllOnPage(Pageable pageable){
+
+        List<User> usersOnPage = new ArrayList<>();
+
+        String pageSql = "SELECT * FROM users ORDER BY id LIMIT ? OFFSET ?";
+        String countSql = "SELECT count(*) FROM users";
+
+        try(Connection connection = DriverManager.getConnection(dbUrl, dbUser, dbPassword);
+            PreparedStatement pageStatement = connection.prepareStatement(pageSql);
+            PreparedStatement countStatement = connection.prepareStatement(countSql))
+        {
+            pageStatement.setInt(1, pageable.getPageSize());
+            pageStatement.setInt(2, pageable.getOffset());
+
+            try(ResultSet pageResult = pageStatement.executeQuery()){
+                while (pageResult.next()) {
+                    Long id = pageResult.getLong("id");
+                    String firstName = pageResult.getString("first_name");
+                    String lastName = pageResult.getString("last_name");
+
+                    User user = new User(firstName, lastName);
+                    user.setId(id);
+                    usersOnPage.add(user);
+                }
+            }
+
+            int total;
+            try(ResultSet countResult = countStatement.executeQuery()){
+                countResult.next();
+                total = countResult.getInt(1);
+            }
+
+            return new Page<>(usersOnPage, total);
+        }
+        catch (SQLException e){
+            throw new RepoException("Repo exception concerning database in find all on page: " + e.getMessage(), e);
         }
 
     }
