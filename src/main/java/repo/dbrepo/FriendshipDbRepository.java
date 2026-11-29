@@ -6,10 +6,13 @@ import domain.User;
 import domain.validator.Validator;
 import exception.RepoException;
 import repo.Repository;
+import util.paging.Page;
+import util.paging.Pageable;
 
 import java.sql.*;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class FriendshipDbRepository implements Repository<Tuple<Long, Long>, Friendship> {
@@ -188,5 +191,57 @@ public class FriendshipDbRepository implements Repository<Tuple<Long, Long>, Fri
             throw new RepoException("Repo exception concerning database in update: " + e.getMessage(), e);
         }
 
+    }
+
+    public Page<User> findFriendsOnPage(Long userId, Pageable pageable){
+
+        List<User> friends = new ArrayList<>();
+
+        String pageSql = "SELECT u.id, u.first_name, u.last_name " +
+                "FROM friendships f " +
+                "JOIN users u ON ((u.id = f.id1 OR u.id = f.id2) AND u.id <> ?) " +
+                "WHERE f.id1 = ? OR f.id2 = ? " +
+                "ORDER BY id LIMIT ? OFFSET ?";
+
+        String countSql = "SELECT count(*) FROM friendships WHERE id1 = ? OR id2 = ?";
+
+        try(Connection connection = DriverManager.getConnection(dbUrl, dbUser, dbPassword);
+            PreparedStatement pageStatement = connection.prepareStatement(pageSql);
+            PreparedStatement countStatement = connection.prepareStatement(countSql)){
+
+            pageStatement.setLong(1,userId);
+            pageStatement.setLong(2,userId);
+            pageStatement.setLong(3,userId);
+            pageStatement.setInt(4, pageable.getPageSize());
+            pageStatement.setInt(5, pageable.getOffset());
+
+            countStatement.setLong(1, userId);
+            countStatement.setLong(2, userId);
+
+            try(ResultSet result = pageStatement.executeQuery()) {
+                while (result.next()) {
+                    Long friendId = result.getLong(1);
+                    String firstName = result.getString(2);
+                    String lastName = result.getString(3);
+
+                    User friend = new User(firstName, lastName);
+                    friend.setId(friendId);
+
+                    friends.add(friend);
+                }
+            }
+
+            int total;
+            try(ResultSet result = countStatement.executeQuery()){
+                result.next();
+                total = result.getInt(1);
+            }
+
+            return new Page<>(friends, total);
+
+        }
+        catch(SQLException e){
+            throw new RepoException("Repo exception concerning database in find friends on page: " + e.getMessage(), e);
+        }
     }
 }
