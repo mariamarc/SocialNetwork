@@ -7,9 +7,11 @@ import exception.ServiceException;
 import exception.ValidationException;
 import service.FriendshipService;
 import service.UserService;
+import util.paging.Page;
 
 import java.util.List;
 import java.util.Scanner;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
@@ -22,11 +24,13 @@ public class ConsoleUI {
     private final UserService userService;
     private final FriendshipService friendshipService;
     private final Scanner scanner;
+    private final int pageSize;
 
-    public ConsoleUI(UserService userService, FriendshipService friendshipService) {
+    public ConsoleUI(UserService userService, FriendshipService friendshipService, int pageSize) {
         this.userService = userService;
         this.friendshipService = friendshipService;
         this.scanner = new Scanner(System.in);
+        this.pageSize = pageSize;
     }
 
     public void run() {
@@ -76,6 +80,14 @@ public class ConsoleUI {
                     System.out.println("Application stopped: " + e.getMessage());
                     break;
                 }
+            case "B1": // browse users
+                try {
+                    uiBrowseUsers();
+                    break;
+                } catch(ServiceException e){
+                    System.out.println("Operation stopped: " + e.getMessage());
+                    break;
+                }
                 // Friendships
             case "5":
                 try {
@@ -101,6 +113,15 @@ public class ConsoleUI {
                     System.out.println("Application stopped: " + e.getMessage());
                 }
                 break;
+            case "B2":
+                // browse friendships
+                try{
+                    uiBrowseFriends();
+                    break;
+                } catch(ServiceException e){
+                    System.out.println("Operation stopped: " + e.getMessage());
+                    break;
+                }
             // Communities / Graph
             case "8":
                 try {
@@ -136,15 +157,77 @@ public class ConsoleUI {
         System.out.println(" 3. Remove User");
         System.out.println(" 4. Display All Users");
         System.out.println(" 4.1. Display All Users Having a Given Name");
+        System.out.println(" B1. Browse users");
         System.out.println("--- Friendships <3 ---");
         System.out.println(" 5. Add Friendship");
         System.out.println(" 6. Remove Friendship");
         System.out.println(" 7. Display All Friendships");
+        System.out.println(" B2. Browse friends of a given user");
         System.out.println("--- Community Statistics *-* ---");
         System.out.println(" 8. Number of communities (connected components)");
         System.out.println(" 9. Most sociable community (longest path)");
         System.out.println(" 0. Exit");
         System.out.println("==========================================================");
+    }
+
+    private void browse(Function<Integer, Page<User> > fetchPage){
+        int pageNr = 0;
+        while(true){
+            Page<User> page = fetchPage.apply(pageNr);
+            List<User> usersOnPage = page.getElementsOnPage();
+            int totalUsers = page.getTotalNumberOfElements();
+
+            if(usersOnPage.isEmpty()){
+                System.out.println("(No users available!)");
+                break;
+            }
+
+            int totalPages = (totalUsers + this.pageSize - 1) / this.pageSize;
+            if(pageNr >= totalPages){
+                pageNr = totalPages - 1;
+                continue;
+            }
+            usersOnPage.forEach(System.out::println);
+            int truePageNr = pageNr + 1;
+            System.out.println("Pagina " + truePageNr + " / " + totalPages);
+
+
+            System.out.print("Press N for next, P for previous, Q for quit: ");
+            String cmd = this.scanner.nextLine().trim();
+            if(cmd.equals("N")){
+                if(pageNr + 1 < totalPages){
+                    pageNr++;
+                }
+                else {
+                    System.out.println("This is the last page!");
+                }
+            }
+            else if(cmd.equals("P")){
+                    if(pageNr > 0){
+                        pageNr--;
+                    }
+                    else{
+                        System.out.println("This is the first page!");
+                    }
+                }
+            else if(cmd.equals("Q")){
+                return;
+            }
+            else{
+                System.out.print("Invalid command!");
+            }
+        }
+    }
+
+    // Browsing users and friends
+    private void uiBrowseUsers(){
+        browse(u -> userService.findUsersOnPage(u, this.pageSize));
+    }
+
+    private void uiBrowseFriends(){
+        System.out.print("Enter user id to find their friends: ");
+        long id = Long.parseLong(scanner.nextLine().trim());
+        browse(u -> friendshipService.findFriendsOnPage(id, u, this.pageSize));
     }
 
     private void uiAddUser() {
