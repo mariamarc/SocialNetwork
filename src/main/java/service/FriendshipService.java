@@ -5,7 +5,11 @@ import domain.Tuple;
 import domain.User;
 import domain.criteria.UserCriteria;
 import exception.ServiceException;
+import repo.PagingRepository;
 import repo.Repository;
+import repo.dbrepo.FriendshipDbRepository;
+import util.paging.Page;
+import util.paging.Pageable;
 
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
@@ -212,57 +216,24 @@ public class FriendshipService {
                 .orElse(Collections.emptyList());
     }
 
+    /**
+     * Finds the page containing friends of a user, given the user Id, page number and page size
+     * @param userId the Id of the user whom the method wants to find its friends on a given page number
+     * @param pageNumber the given page number
+     * @param pageSize the given page size
+     * @return the page that contains the friends of the user
+     * @throws ServiceException if the repo type isn't DATABASE
+     */
+    public Page<User> findFriendsOnPage(Long userId, int pageNumber, int pageSize){
+        Optional.ofNullable(userRepo.findOne(userId))
+                .orElseThrow(() -> new ServiceException("User " + userId + " does not exist!"));
 
+        if(friendshipRepo instanceof FriendshipDbRepository){
+            Pageable pageable = new Pageable(pageNumber, pageSize);
+            return ((FriendshipDbRepository) friendshipRepo).findFriendsOnPage(userId, pageable);
+        }
 
-//    /**
-//     * Finds the most sociable community (having the longest path)
-//     * @return list of users in the most sociable community
-//     */
-////    public List<User> getMostSociableCommunity() {
-////        List<User> bestCommunity = new ArrayList<>();
-////        int bestLength = -1;
-////
-////        for (List<User> community : findCommunities()) {
-////            int length = longestPathInCommunity(community);
-////            if (length > bestLength) {
-////                bestLength = length;
-////                bestCommunity = community;
-////            }
-////        }
-////        return bestCommunity;
-////        return null;
-////    }
-//
-//    /**
-//     * Finds the length of the longest path in a community (connected component)
-//     * @param community the community to find the longest path in
-//     * @return the length of the longest path
-//     */
-////    private int longestPathInCommunity(List<User> community) {
-////        int best = 0;
-////        for (User start : community) {
-////            best = Math.max(best, longestPathFrom(start, new HashSet<>()));
-////        }
-////        return best;
-////    }
-//
-//    /**
-//     * Calculates the longest path in a community starting from a given user
-//     * @param current current user from which to start searching
-//     * @param onPath set of user IDs currently traversed on the path
-//     * @return length of the longest path starting from current
-//     */
-////    private int longestPathFrom(User current, Set<Long> onPath) {
-////        onPath.add(current.getId());
-////
-////        int best = 0;
-////        for (User friend : getFriends(current.getId())) {
-////            if (!onPath.contains(friend.getId())) {
-////                best = Math.max(best, 1 + longestPathFrom(friend, onPath));
-////            }
-////        }
-////        onPath.remove(current.getId());   // backtrack
-////        return best;
-////    }
+        throw new ServiceException("Paging is available only using DATABASE storage!");
+    }
 
 }

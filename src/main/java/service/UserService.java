@@ -2,7 +2,10 @@ package service;
 
 import domain.User;
 import exception.ServiceException;
+import repo.PagingRepository;
 import repo.Repository;
+import util.paging.Page;
+import util.paging.Pageable;
 
 import java.util.List;
 import java.util.Optional;
@@ -100,5 +103,23 @@ public class UserService {
      */
     public List<User> findAll(Predicate<User> p){
         return userRepo.findAll(p);
+    }
+
+    /**
+     * Finds the page with a given number and size
+     * @param pageNumber the page number the method wants to find
+     * @param pageSize the elements the page has
+     * @return the page with the given number and size
+     * @throws IllegalArgumentException if pageNumber < 0 or pageSize <= 0
+     * @throws ServiceException if the repo type is other than DATABASE
+     */
+    public Page<User> findUsersOnPage(int pageNumber, int pageSize){
+        Pageable pageable = new Pageable(pageNumber, pageSize);
+
+        if(userRepo instanceof PagingRepository<Long, User>){
+            return ((PagingRepository<Long, User>) userRepo).findAllOnPage(pageable);
+        }
+
+        throw new ServiceException("Paging is available only using DATABASE storage!");
     }
 }
