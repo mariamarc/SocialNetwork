@@ -13,6 +13,7 @@ import service.UserService;
 import ui.ConsoleUI;
 
 import java.io.IOException;
+import java.util.Optional;
 import java.util.Properties;
 
 
@@ -48,7 +49,9 @@ public class Main {
             FriendshipService friendshipService = new FriendshipService(userRepo, friendshipRepo);
             UserService userService = new UserService(userRepo, friendshipService);
 
-            ConsoleUI ui = new ConsoleUI(userService, friendshipService);
+            Properties props = loadProperties();
+            int pageSize = getPageSize(props);
+            ConsoleUI ui = new ConsoleUI(userService, friendshipService, pageSize);
             ui.run();
 
         } catch (RepoException e){
@@ -72,5 +75,27 @@ public class Main {
             throw new RepoException("Error: ", e);
         }
         return props;
+    }
+
+    /**
+     * Fetch page size from configuration file.
+     * @param props -
+     * @return page size
+     */
+    static int getPageSize(Properties props){
+        String value = props.getProperty("page.size");
+        if (value == null || value.isBlank()) {
+            throw new RepoException("Missing property: page.size");
+        }
+        int size;
+        try {
+            size = Integer.parseInt(value.trim());
+        } catch (NumberFormatException e) {
+            throw new RepoException("page.size must be an integer, found: " + value, e);
+        }
+        if (size <= 0) {
+            throw new RepoException("page.size must be positive, found: " + size);
+        }
+        return size;
     }
 }
