@@ -1,0 +1,120 @@
+import controller.MainController;
+import domain.Friendship;
+import domain.Tuple;
+import domain.User;
+import domain.validator.FriendshipValidator;
+import domain.validator.UserValidator;
+import domain.validator.Validator;
+import exception.RepoException;
+import exception.ValidationException;
+import javafx.application.Application;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Scene;
+import javafx.scene.image.Image;
+import javafx.stage.Stage;
+import repo.PagingRepository;
+import repo.Repository;
+import repo.RepositoryFactory;
+import repo.dbrepo.UserDbRepository;
+import service.FriendshipService;
+import service.UserService;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.Properties;
+
+public class NetworkApp extends Application {
+
+    @Override
+    public void start(Stage stage) throws IOException {
+
+        Validator<User> userValidator = new UserValidator();
+
+        Validator<User> NameToShortValidator = userValidator.andThen(u -> {
+            if(u.getLastName().length() < 3 || u.getFirstName().length() < 3){
+                throw new ValidationException("Each name should be at least 3 characters long!\n");
+            }
+        });
+
+        Validator<User> NameToLongValidator = NameToShortValidator.andThen(u ->{
+            if(u.getFirstName().length() > 15 || u.getLastName().length() > 15){
+                throw new ValidationException("Each name should be shorter than 15 characters!\n");
+            }
+        });
+
+        final Repository<Long, User> userRepo = new RepositoryFactory(loadProperties()).createUserRepository(NameToLongValidator);
+
+        Validator<Friendship> friendshipValidator = new FriendshipValidator(userRepo);
+        final Repository<Tuple<Long, Long>, Friendship> friendshipRepo = new RepositoryFactory(loadProperties()).createFriendshipRepository(friendshipValidator);
+
+        FriendshipService friendshipService = new FriendshipService(userRepo, friendshipRepo);
+        UserService userService = new UserService(userRepo, friendshipService);
+
+        Properties props = loadProperties();
+        int pageSize = getPageSize(props);
+
+
+        FXMLLoader loader = new FXMLLoader(NetworkApp.class.getResource("/views/main-view.fxml"));
+        stage.setScene(new Scene(loader.load()));
+
+
+        MainController controller = loader.getController();
+        controller.setServices(userService, friendshipService, pageSize);
+
+        stage.setTitle("Social Network");
+        stage.getIcons().add(new Image(NetworkApp.class.getResourceAsStream("social-media.png")));
+        stage.show();
+    }
+
+//    @SuppressWarnings("unchecked")
+//    private static PagingRepository<Long, User> createRepository() throws IOException{
+//        Properties props = new Properties();
+//        try(InputStream in = NetworkApp.class.getResourceAsStream("/config.properties"))
+//        {
+//            props.load(in);
+//        }
+//        Repository<Long, User> repo = new RepositoryFactory(props).createUserRepository(new UserValidator());
+//
+//        if(!(repo instanceof PagingRepository<?, ?> pagingRepo))
+//            throw new IllegalStateException("Paging requests repository.type=DATABASE");
+//
+//        return (PagingRepository<Long, User>) pagingRepo;
+//    }
+
+    /**
+     * Loads application properties from configuration file.
+     * @return loaded Properties object
+     */
+    static Properties loadProperties() {
+        final var props = new Properties();
+        try (final var io = Main.class.getResourceAsStream("/config.properties")) {
+            if (io == null) throw new RepoException("Could not find config properties");
+            props.load(io);
+        } catch (IOException e) {
+            throw new RepoException("Error: ", e);
+        }
+        return props;
+    }
+
+    /**
+     * Fetch page size from configuration file.
+     * @param props -
+     * @return page size
+     */
+    static int getPageSize(Properties props){
+        String value = props.getProperty("page.size");
+        if (value == null || value.isBlank()) {
+            throw new RepoException("Missing property: page.size");
+        }
+        int size;
+        try {
+            size = Integer.parseInt(value.trim());
+        } catch (NumberFormatException e) {
+            throw new RepoException("page.size must be an integer, found: " + value, e);
+        }
+        if (size <= 0) {
+            throw new RepoException("page.size must be positive, found: " + size);
+        }
+        return size;
+    }
+}
