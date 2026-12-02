@@ -28,7 +28,6 @@ public class UserService {
      * @param firstName first name of the user
      * @param lastName last name of the user
      * @return the generated id of the user
-     * @throws IllegalArgumentException if the given user id is null
      * @throws exception.RepoException if the user could not be written to file
      * @throws ServiceException if a user with the given id already exists
      */
