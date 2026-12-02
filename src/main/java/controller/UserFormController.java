@@ -1,10 +1,14 @@
 package controller;
 
 import domain.User;
+import exception.RepoException;
+import exception.ServiceException;
 import exception.ValidationException;
+import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 
 import javafx.scene.control.TextField;
+import javafx.stage.Stage;
 import service.UserService;
 
 public class UserFormController {
@@ -32,23 +36,33 @@ public class UserFormController {
     private void onSave(){
         String firstName = firstNameField.getText().trim();
         String lastName = lastNameField.getText().trim();
-        User result;
-
         try{
-            result = user;
-            if(result == null){
-                service.addUser(firstName, lastName);
+            if(user == null){
+                long id = service.addUser(firstName, lastName);
+                Alerts.info(firstNameField, "User added", "The new user has id " + id);
             }
             else{
-                service.updateUser(result.getId(), firstName, lastName);
+                service.updateUser(user.getId(), firstName, lastName);
             }
+            saved = true;
         }
         catch(ValidationException e){
+            Alerts.error(firstNameField, "Invalid user", e.getMessage());
+            return;
+        }
+        catch (ServiceException | RepoException | IllegalArgumentException e) {
+            Alerts.error(firstNameField, "Save failed", e.getMessage());
+        }
 
-            return;
-        }
-        catch(RuntimeException e){
-            return;
-        }
+        close();
+    }
+
+    @FXML
+    public void onCancel() {
+        close();
+    }
+
+    private void close(){
+        ((Stage) firstNameField.getScene().getWindow()).close();
     }
 }
