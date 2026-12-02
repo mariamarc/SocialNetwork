@@ -1,6 +1,7 @@
 package controller;
 
 import domain.User;
+import exception.RepoException;
 import exception.ServiceException;
 import javafx.collections.FXCollections;
 import javafx.event.ActionEvent;
@@ -120,16 +121,34 @@ public class MainController {
 
     @FXML
     private void onAdd(ActionEvent actionEvent) {
-        openForm(null, "Add movie");
-
+        openForm(null, "Add user");
     }
 
     @FXML
     private void onUpdate(ActionEvent actionEvent) {
+        User user = usersTable.getSelectionModel().getSelectedItem();
+        openForm(user, "Update user");
     }
 
     @FXML
     private void onDelete(ActionEvent actionEvent) {
+        User toDelete = usersTable.getSelectionModel().getSelectedItem();
+        if(toDelete == null){
+            return;
+        }
+        if(!Alerts.confirm(usersTable, "Delete user", "Delete user " + toDelete.getFirstName() + " " + toDelete.getLastName() + " with id " + toDelete.getId() + " ?")){
+            return;
+        }
+
+        try{
+            userService.removeUser(toDelete.getId());
+        }
+        catch(RepoException | ServiceException e){
+            Alerts.error(usersTable, "Delete failed", "Error while deleting: " + e.getMessage());
+        }
+
+        Alerts.info(usersTable, "User deleted", toDelete.getFirstName() + " " + toDelete.getLastName() + " wad deleted.");
+        loadPage();
     }
 
     private void openForm(User user, String title){
