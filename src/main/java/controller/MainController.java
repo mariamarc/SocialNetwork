@@ -26,7 +26,6 @@ import java.util.List;
 
 
 public class MainController {
-    private static final int PAGE_SIZE = 3;
 
     @FXML private TableView<User> usersTable;
     @FXML private TableColumn<User, Long> idColumn;
@@ -42,8 +41,10 @@ public class MainController {
     private UserService userService;
     private FriendshipService friendshipService;
     private int pageSize;
-    private Pageable pageable = new Pageable(1, PAGE_SIZE);
+    private Pageable pageable;
     private Page<User> page = new Page<>(List.of(), 1);
+    private int pageNr;
+    private int totalNrOfPages;
 
     @FXML
     private void initialize(){
@@ -67,41 +68,60 @@ public class MainController {
         this.userService = userService;
         this.friendshipService = friendshipService;
         this.pageSize = pageSize;
+
+        pageable = new Pageable(1, pageSize);
         loadPage();
     }
 
     private void loadPage() {
         try{
-            int pageNr = pageable.getPageNumber();
+            pageNr = pageable.getPageNumber();
             page = fetchPage();
+            totalNrOfPages = (page.getTotalNumberOfElements() + pageSize - 1) / pageSize;
 
-            usersTable.setItems(FXCollections.observableArrayList(page.getElementsOnPage()));
+            if (totalNrOfPages == 0) {
+                pageNr = 1;
+                pageable = new Pageable(1, pageSize);
+                usersTable.setItems(FXCollections.observableArrayList());
+            } else {
+                if (pageNr > totalNrOfPages) {
+                    pageNr = totalNrOfPages;
+                    pageable = new Pageable(pageNr, pageSize);
+                    page = fetchPage();
+                }
+                usersTable.setItems(FXCollections.observableArrayList(page.getElementsOnPage()));
+            }
+
+            previousButton.setDisable(pageNr <= 1);
+            nextButton.setDisable(totalNrOfPages == 0 || pageNr >= totalNrOfPages);
+            pageLabel.setText("Page " + pageNr + " of " + totalNrOfPages);
+
         }
         catch(ServiceException e){
             Alerts.error(usersTable, "Database error", e.getMessage());
         }
-
-        int totalNrOfPages = (page.getTotalNumberOfElements() + pageSize - 1) / pageSize;
-        pageLabel.setText("Page " + pageable.getPageNumber() + " of " + totalNrOfPages);
     }
 
     private Page<User> fetchPage() {
-        return userService.findUsersOnPage(0, pageSize);
+        return userService.findUsersOnPage(pageable.getPageNumber() - 1, pageSize);
     }
 
     @FXML
     private void onPrevious(ActionEvent actionEvent) {
+        pageable = new Pageable(pageNr - 1, pageSize);
         loadPage();
     }
 
     @FXML
     private void onNext(ActionEvent actionEvent) {
+        pageable = new Pageable(pageNr + 1, pageSize);
         loadPage();
     }
 
     @FXML
     private void onAdd(ActionEvent actionEvent) {
         openForm(null, "Add movie");
+
     }
 
     @FXML
@@ -114,7 +134,7 @@ public class MainController {
 
     private void openForm(User user, String title){
         try{
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("/resources/views/main-view.fxml"));
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/views/add-edit-user-view.fxml"));
             Stage dialog = new Stage();
             dialog.setScene(new Scene(loader.load()));
             UserFormController controller = loader.getController();
