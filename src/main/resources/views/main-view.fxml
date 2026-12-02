@@ -14,7 +14,7 @@
             <padding><Insets bottom="16"/> </padding>
             <Label text="Users Management" styleClass="title"/>
             <Region HBox.hgrow="ALWAYS"/>
-            <Button fx:id="addButton" text="+ Add movie" styleClass="primary" onAction="#onAdd"/>
+            <Button fx:id="addButton" text="+ Add user" styleClass="primary" onAction="#onAdd"/>
             <Button fx:id="updateButton" text="Update" onAction="#onUpdate"/>
             <Button fx:id="deleteButton" text="Delete" styleClass="danger" onAction="#onDelete"/>
 
