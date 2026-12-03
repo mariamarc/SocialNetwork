@@ -16,9 +16,9 @@ CREATE TABLE friendships(
                             CHECK (id1 < id2)
 );
 
--- creare table friendRequest
+-- creare table friendRequests
 
-CREATE TABLE friendRequest (
+CREATE TABLE friendRequests (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     from_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     to_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
