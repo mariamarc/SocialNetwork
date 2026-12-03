@@ -15,7 +15,7 @@ public class FriendRequest extends Entity<Long>{
      * @param status
      * @param date
      */
-    FriendRequest(Long from, Long to, FriendRequestStatus status, LocalDateTime date){
+    public FriendRequest(Long from, Long to, FriendRequestStatus status, LocalDateTime date){
         this.fromId = from;
         this.toId = to;
         this.status = status;
