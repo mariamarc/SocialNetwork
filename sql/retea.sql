@@ -15,3 +15,14 @@ CREATE TABLE friendships(
                             PRIMARY KEY (id1, id2),
                             CHECK (id1 < id2)
 );
+
+-- creare table friendRequest
+
+CREATE TABLE friendRequest (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    from_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    to_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    status VARCHAR NOT NULL CHECK (status IN ('APPROVED', 'PENDING', 'REJECTED')),
+    date TIMESTAMP NOT NULL,
+    CHECK (from_id <> to_id)
+);
