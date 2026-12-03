@@ -50,4 +50,54 @@
 
     </bottom>
 
+    <right>
+        <VBox spacing="10" prefWidth="500">
+            <padding><Insets left="20"/></padding>
+
+            <Label fx:id="currentUserLabel" text="Select a user"
+                   style="-fx-font-weight: bold; -fx-font-size: 14px;"/>
+
+            <Label text="Friends"/>
+            <TableView fx:id="friendsTable" prefHeight="190">
+                <placeholder>
+                    <Label text="No friends to show"/>
+                </placeholder>
+                <columns>
+                    <TableColumn sortable="false" fx:id="friendIdColumn" text="ID" prefWidth="50"/>
+                    <TableColumn sortable="false" fx:id="friendFirstNameColumn" text="FIRST_NAME" prefWidth="150"/>
+                    <TableColumn sortable="false" fx:id="friendLastNameColumn" text="LAST_NAME" prefWidth="150"/>
+                </columns>
+                <columnResizePolicy>
+                    <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+                </columnResizePolicy>
+            </TableView>
+            <HBox spacing="10" alignment="CENTER_LEFT">
+                <Button fx:id="friendsPreviousButton" text="Previous" onAction="#onFriendsPrevious"/>
+                <Label fx:id="friendsPageLabel" styleClass="muted"/>
+                <Button fx:id="friendsNextButton" text="Next" onAction="#onFriendsNext"/>
+            </HBox>
+
+            <Label text="Received requests"/>
+            <TableView fx:id="requestsTable" prefHeight="190" VBox.vgrow="ALWAYS">
+                <placeholder>
+                    <Label text="No requests"/>
+                </placeholder>
+                <columns>
+                    <TableColumn sortable="false" fx:id="fromColumn" text="FROM" prefWidth="170"/>
+                    <TableColumn sortable="false" fx:id="statusColumn" text="STATUS" prefWidth="90"/>
+                    <TableColumn sortable="false" fx:id="dateColumn" text="DATE" prefWidth="130"/>
+                </columns>
+                <columnResizePolicy>
+                    <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+                </columnResizePolicy>
+            </TableView>
+            <HBox spacing="10" alignment="CENTER_LEFT">
+                <Button text="Send request" styleClass="primary" onAction="#onSendRequest"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button fx:id="acceptButton" text="Accept" onAction="#onAccept" disable="true"/>
+                <Button fx:id="rejectButton" text="Reject" styleClass="danger" onAction="#onReject" disable="true"/>
+            </HBox>
+        </VBox>
+    </right>
+
 </BorderPane>
