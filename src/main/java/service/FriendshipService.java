@@ -1,5 +1,6 @@
 package service;
 
+import domain.Entity;
 import domain.Friendship;
 import domain.Tuple;
 import domain.User;
@@ -8,6 +9,9 @@ import exception.ServiceException;
 import repo.PagingRepository;
 import repo.Repository;
 import repo.dbrepo.FriendshipDbRepository;
+import util.observer.AbstractObservable;
+import util.observer.ChangeEvent;
+import util.observer.ChangeEventType;
 import util.paging.Page;
 import util.paging.Pageable;
 
@@ -21,7 +25,7 @@ import java.util.stream.Stream;
 /**
  * Manages friendship relations and community analysis in the network.
  */
-public class FriendshipService {
+public class FriendshipService extends AbstractObservable<ChangeEvent> {
 
     private final Repository<Long, User> userRepo;
     private final Repository<Tuple<Long, Long>, Friendship> friendshipRepo;
@@ -70,6 +74,8 @@ public class FriendshipService {
         Optional.ofNullable(friendshipRepo.save(friendship)).ifPresent(failed -> {
             throw new ServiceException("The friendship could not be saved!");
         });
+
+        notifyObservers(new ChangeEvent(ChangeEventType.ADD));
     }
 
 
@@ -85,6 +91,8 @@ public class FriendshipService {
         // If delete returns null (meaning it didn't exist), throw an exception
         Optional.ofNullable(friendshipRepo.delete(friendshipId))
                 .orElseThrow(() -> new ServiceException("The friendship with ID " + friendshipId + " does not exist!"));
+
+        notifyObservers(new ChangeEvent(ChangeEventType.DELETE));
     }
 
     /**
@@ -234,6 +242,17 @@ public class FriendshipService {
         }
 
         throw new ServiceException("Paging is available only using DATABASE storage!");
+    }
+
+    /**
+     * Checks if two users are friends
+     * @param idUser1 the id of the first user
+     * @param idUser2 the id of the second user
+     * @return true, if user 1 and user 2 are friends, false otherwise
+     */
+    public boolean areFriends(Long idUser1, Long idUser2){
+        List<User> friendsOfFirstUser = getFriends(idUser1);
+        return friendsOfFirstUser.stream().map(Entity::getId).anyMatch(id -> id.equals(idUser2));
     }
 
 }

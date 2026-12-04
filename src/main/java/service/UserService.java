@@ -4,6 +4,9 @@ import domain.User;
 import exception.ServiceException;
 import repo.PagingRepository;
 import repo.Repository;
+import util.observer.AbstractObservable;
+import util.observer.ChangeEvent;
+import util.observer.ChangeEventType;
 import util.paging.Page;
 import util.paging.Pageable;
 
@@ -14,7 +17,7 @@ import java.util.function.Predicate;
 /**
  * Manages user-related operations.
  */
-public class UserService {
+public class UserService extends AbstractObservable<ChangeEvent> {
     private final Repository<Long, User> userRepo;
     private final FriendshipService friendshipService;
 
@@ -38,6 +41,7 @@ public class UserService {
             throw new ServiceException("User with id " + user.getId() + " already exists!");
         });
 
+        notifyObservers(new ChangeEvent(ChangeEventType.ADD));
         return user.getId();
     }
 
@@ -53,6 +57,8 @@ public class UserService {
 
         friendshipService.removeFriendshipsOf(id);
         userRepo.delete(id);
+
+        notifyObservers(new ChangeEvent(ChangeEventType.DELETE));
     }
 
     /**
@@ -73,6 +79,8 @@ public class UserService {
         Optional.ofNullable(userRepo.update(newUser)).ifPresent(failedUpdate -> {
             throw new ServiceException("Update failed!");
         });
+
+        notifyObservers(new ChangeEvent(ChangeEventType.UPDATE));
     }
 
     /**
