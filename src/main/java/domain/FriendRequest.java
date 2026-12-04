@@ -54,13 +54,16 @@ public class FriendRequest extends Entity<Long>{
         return requestedDate;
     }
 
-
     /**
-     * Sets a new status to the friend request
-     * @param newStatus the new status
+     * Creates a copy of the current friend request, but with a different given status
+     * @param newStatus the new given status
+     * @return the copy of the current friend request
      */
-    public void setStatus(FriendRequestStatus newStatus){
-        this.status = newStatus;
+    public FriendRequest withNewStatus(FriendRequestStatus newStatus){
+        FriendRequest copy = new FriendRequest(this.getFromId(), this.toId, newStatus, this.getRequestedDate());
+        copy.setId(this.getId());
+
+        return copy;
     }
 
 }
