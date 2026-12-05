@@ -30,7 +30,7 @@ public class FriendRequestDbRepository implements Repository<Long, FriendRequest
      * @param dbUser the database user
      * @param dbPassword the database password
      */
-    FriendRequestDbRepository(Validator<FriendRequest> val, String dbUrl, String dbUser, String dbPassword){
+    public FriendRequestDbRepository(Validator<FriendRequest> val, String dbUrl, String dbUser, String dbPassword){
         this.validator = val;
         this.dbUrl = dbUrl;
         this.dbUser = dbUser;
