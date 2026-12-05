@@ -92,7 +92,7 @@
                 </columnResizePolicy>
             </TableView>
             <HBox spacing="10" alignment="CENTER_LEFT">
-                <Button text="Send request" styleClass="primary" onAction="#onSendRequest"/>
+                <Button fx:id="sendRequestButton" text="Send request" styleClass="primary" onAction="#onSendRequest"/>
                 <Region HBox.hgrow="ALWAYS"/>
                 <Button fx:id="acceptButton" text="Accept" onAction="#onAccept" disable="true"/>
                 <Button fx:id="rejectButton" text="Reject" styleClass="danger" onAction="#onReject" disable="true"/>
