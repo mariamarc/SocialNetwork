@@ -1,10 +1,12 @@
 package repo;
 
+import domain.FriendRequest;
 import domain.Friendship;
 import domain.Tuple;
 import domain.User;
 import domain.validator.Validator;
 import exception.RepoException;
+import repo.dbrepo.FriendRequestDbRepository;
 import repo.dbrepo.FriendshipDbRepository;
 import repo.dbrepo.UserDbRepository;
 import repo.filerepo.FriendshipFileRepository;
@@ -23,7 +25,7 @@ public class RepositoryFactory {
 
     private final Map<RepositoryType, Function<Validator<User>, Repository<Long, User>>> userRepoCreators;
     private final Map<RepositoryType, Function<Validator<Friendship>, Repository<Tuple<Long, Long>, Friendship>>> friendshipRepoCreators;
-
+    private final Map<RepositoryType, Function<Validator<FriendRequest>, Repository<Long, FriendRequest>>> friendRequestRepoCreators;
     /**
      * Constructs a RepositoryFactory with configuration properties.
      * @param prop the configuration properties
@@ -43,6 +45,13 @@ public class RepositoryFactory {
                 RepositoryType.DATABASE, v -> new FriendshipDbRepository(v, required("dbUrl"), required("dbUser"), required("dbPassword")),
                 RepositoryType.MEMORY, InMemoryRepository::new,
                 RepositoryType.FILE, v -> new FriendshipFileRepository(v, required("file.friendships"))
+        );
+
+        // Register Friend Request Repository creation strategies
+        this.friendRequestRepoCreators = Map.of(
+                RepositoryType.DATABASE, v -> new FriendRequestDbRepository(v, required("dbUrl"), required("dbUser"), required("dbPassword")),
+                RepositoryType.MEMORY, v -> {throw new RepoException("The GUI and friend requests need repository.type=DATABASE"); },
+                RepositoryType.FILE, v -> {throw new RepoException("The GUI and friend requests need repository.type=DATABASE");}
         );
     }
 
@@ -66,6 +75,12 @@ public class RepositoryFactory {
      */
     public Repository<Tuple<Long, Long>, Friendship> createFriendshipRepository(Validator<Friendship> validator){
         return Optional.ofNullable(friendshipRepoCreators.get(repoType()))
+                .orElseThrow(() -> new RepoException("Unknown repository type!"))
+                .apply(validator);
+    }
+
+    public Repository<Long, FriendRequest> createFriendRequestRepository(Validator<FriendRequest> validator){
+        return Optional.ofNullable(friendRequestRepoCreators.get(repoType()))
                 .orElseThrow(() -> new RepoException("Unknown repository type!"))
                 .apply(validator);
     }
