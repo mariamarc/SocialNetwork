@@ -1,7 +1,9 @@
 import controller.MainController;
+import domain.FriendRequest;
 import domain.Friendship;
 import domain.Tuple;
 import domain.User;
+import domain.validator.FriendRequestValidator;
 import domain.validator.FriendshipValidator;
 import domain.validator.UserValidator;
 import domain.validator.Validator;
@@ -15,7 +17,9 @@ import javafx.stage.Stage;
 import repo.PagingRepository;
 import repo.Repository;
 import repo.RepositoryFactory;
+import repo.dbrepo.FriendRequestDbRepository;
 import repo.dbrepo.UserDbRepository;
+import service.FriendRequestService;
 import service.FriendshipService;
 import service.UserService;
 
@@ -28,58 +32,54 @@ public class NetworkApp extends Application {
     @Override
     public void start(Stage stage) throws IOException {
 
-        Validator<User> userValidator = new UserValidator();
+        try {
+            Validator<User> userValidator = new UserValidator();
 
-        Validator<User> NameToShortValidator = userValidator.andThen(u -> {
-            if(u.getLastName().length() < 3 || u.getFirstName().length() < 3){
-                throw new ValidationException("Each name should be at least 3 characters long!\n");
-            }
-        });
+            Validator<User> NameToShortValidator = userValidator.andThen(u -> {
+                if (u.getLastName().length() < 3 || u.getFirstName().length() < 3) {
+                    throw new ValidationException("Each name should be at least 3 characters long!\n");
+                }
+            });
 
-        Validator<User> NameToLongValidator = NameToShortValidator.andThen(u ->{
-            if(u.getFirstName().length() > 15 || u.getLastName().length() > 15){
-                throw new ValidationException("Each name should be shorter than 15 characters!\n");
-            }
-        });
+            Validator<User> NameToLongValidator = NameToShortValidator.andThen(u -> {
+                if (u.getFirstName().length() > 15 || u.getLastName().length() > 15) {
+                    throw new ValidationException("Each name should be shorter than 15 characters!\n");
+                }
+            });
 
-        final Repository<Long, User> userRepo = new RepositoryFactory(loadProperties()).createUserRepository(NameToLongValidator);
+            final Repository<Long, User> userRepo = new RepositoryFactory(loadProperties()).createUserRepository(NameToLongValidator);
 
-        Validator<Friendship> friendshipValidator = new FriendshipValidator(userRepo);
-        final Repository<Tuple<Long, Long>, Friendship> friendshipRepo = new RepositoryFactory(loadProperties()).createFriendshipRepository(friendshipValidator);
+            Validator<Friendship> friendshipValidator = new FriendshipValidator(userRepo);
+            final Repository<Tuple<Long, Long>, Friendship> friendshipRepo = new RepositoryFactory(loadProperties()).createFriendshipRepository(friendshipValidator);
 
-        FriendshipService friendshipService = new FriendshipService(userRepo, friendshipRepo);
-        UserService userService = new UserService(userRepo, friendshipService);
+            FriendshipService friendshipService = new FriendshipService(userRepo, friendshipRepo);
+            UserService userService = new UserService(userRepo, friendshipService);
 
-        Properties props = loadProperties();
-        int pageSize = getPageSize(props);
+            Validator<FriendRequest> friendRequestValidator = new FriendRequestValidator();
+            final Repository<Long, FriendRequest> friendRequestRepository = new RepositoryFactory(loadProperties()).createFriendRequestRepository(friendRequestValidator);
+
+            FriendRequestService friendRequestService = new FriendRequestService(friendRequestRepository, userRepo, friendshipService);
+
+            Properties props = loadProperties();
+            int pageSize = getPageSize(props);
 
 
-        FXMLLoader loader = new FXMLLoader(NetworkApp.class.getResource("/views/main-view.fxml"));
-        stage.setScene(new Scene(loader.load()));
+            FXMLLoader loader = new FXMLLoader(NetworkApp.class.getResource("/views/main-view.fxml"));
+            stage.setScene(new Scene(loader.load()));
 
 
-        MainController controller = loader.getController();
-        controller.setServices(userService, friendshipService, pageSize);
+            MainController controller = loader.getController();
+            controller.setServices(userService, friendshipService, friendRequestService, pageSize);
 
-        stage.setTitle("Social Network");
-        stage.getIcons().add(new Image(NetworkApp.class.getResourceAsStream("social-media.png")));
-        stage.show();
+            stage.setTitle("Social Network");
+            stage.getIcons().add(new Image(NetworkApp.class.getResourceAsStream("social-media.png")));
+            stage.show();
+        }
+        catch(IOException e){
+            System.out.println("Error: " + e.getMessage());
+        }
     }
 
-//    @SuppressWarnings("unchecked")
-//    private static PagingRepository<Long, User> createRepository() throws IOException{
-//        Properties props = new Properties();
-//        try(InputStream in = NetworkApp.class.getResourceAsStream("/config.properties"))
-//        {
-//            props.load(in);
-//        }
-//        Repository<Long, User> repo = new RepositoryFactory(props).createUserRepository(new UserValidator());
-//
-//        if(!(repo instanceof PagingRepository<?, ?> pagingRepo))
-//            throw new IllegalStateException("Paging requests repository.type=DATABASE");
-//
-//        return (PagingRepository<Long, User>) pagingRepo;
-//    }
 
     /**
      * Loads application properties from configuration file.
