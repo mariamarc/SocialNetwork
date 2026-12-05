@@ -1,4 +1,5 @@
 unnamed package
+controller
 domain
 domain.criteria
 domain.validator
@@ -9,4 +10,5 @@ repo.dbrepo
 repo.filerepo
 service
 ui
+util.observer
 util.paging
