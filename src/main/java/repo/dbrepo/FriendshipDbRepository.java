@@ -170,14 +170,14 @@ public class FriendshipDbRepository implements Repository<Tuple<Long, Long>, Fri
 
         validator.validate(entity);
 
-        String sql = "UPDATE users SET friends_from = ? WHERE id1 = ?, id2 = ?";
+        String sql = "UPDATE friendships SET friends_from = ? WHERE id1 = ? AND id2 = ?";
         try (Connection connection = DriverManager.getConnection(dbUrl, dbUser, dbPassword);
              PreparedStatement statement = connection.prepareStatement(sql)) {
 
             Timestamp friendsFrom = Timestamp.valueOf(entity.getFriendshipStartDate());
             statement.setTimestamp(1, friendsFrom);
             statement.setLong(2, entity.getFirstUserId());
-            statement.setLong(3, entity.getFirstUserId());
+            statement.setLong(3, entity.getSecondUserId());
             int rows = statement.executeUpdate();
 
             if(rows == 0){
