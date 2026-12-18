@@ -5,7 +5,6 @@ CREATE TABLE users(
                       last_name VARCHAR NOT NULL
 );
 
-GO
 
 -- creare tabela friendships
 CREATE TABLE friendships(
