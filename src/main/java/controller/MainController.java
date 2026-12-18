@@ -242,7 +242,7 @@ public class MainController implements Observer<ChangeEvent> {
             } else {
                 if (friendsPageNr > totalNrOfFriendsPages) {
                     friendsPageNr = totalNrOfFriendsPages;
-                    page = friendshipService.findFriendsOnPage(this.selectedUser.getId(), friendsPageNr - 1, pageSize);
+                    friendsPage = friendshipService.findFriendsOnPage(this.selectedUser.getId(), friendsPageNr - 1, pageSize);
                 }
                 friendshipObservableList.setAll(friendsPage.getElementsOnPage());
             }
