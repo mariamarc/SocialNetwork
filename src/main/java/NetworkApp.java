@@ -8,6 +8,7 @@ import domain.validator.FriendshipValidator;
 import domain.validator.UserValidator;
 import domain.validator.Validator;
 import exception.RepoException;
+import exception.ServiceException;
 import exception.ValidationException;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
@@ -75,7 +76,7 @@ public class NetworkApp extends Application {
             stage.getIcons().add(new Image(NetworkApp.class.getResourceAsStream("social-media.png")));
             stage.show();
         }
-        catch(IOException e){
+        catch(IOException | RepoException | ServiceException e){
             System.out.println("Error: " + e.getMessage());
         }
     }
