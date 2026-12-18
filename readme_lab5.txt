@@ -13,10 +13,10 @@ done only from config.properties.
 2. Create the database "socialnetwork" and run schema.sql (see section 2).
 3. Copy config.example.properties to config.properties and fill in the values:
      repository.type = DATABASE | FILE | MEMORY
-     db.url          = jdbc:postgresql://localhost:5433/socialnetwork
+     db.url          = jdbc:postgresql://localhost:port/name
                  
-     db.user         = postgres
-     db.password     = MAP2026
+     db.user         = username
+     db.password     = password
      users.file / friendships.file = paths of the data files (used by FILE)
    config.properties contains the real password and is listed in .gitignore.
    Only config.example.properties (placeholder values) is committed.
