@@ -22,6 +22,7 @@ import repo.dbrepo.FriendRequestDbRepository;
 import repo.dbrepo.UserDbRepository;
 import service.FriendRequestService;
 import service.FriendshipService;
+import service.ReportService;
 import service.UserService;
 
 import java.io.IOException;
@@ -61,6 +62,8 @@ public class NetworkApp extends Application {
 
             FriendRequestService friendRequestService = new FriendRequestService(friendRequestRepository, userRepo, friendshipService);
 
+            ReportService reportService = new ReportService(userRepo, friendshipRepo, friendRequestRepository);
+
             Properties props = loadProperties();
             int pageSize = getPageSize(props);
 
@@ -70,7 +73,7 @@ public class NetworkApp extends Application {
 
 
             MainController controller = loader.getController();
-            controller.setServices(userService, friendshipService, friendRequestService, pageSize);
+            controller.setServices(userService, friendshipService, friendRequestService, reportService, pageSize);
 
             stage.setTitle("Social Network");
             stage.getIcons().add(new Image(NetworkApp.class.getResourceAsStream("social-media.png")));
