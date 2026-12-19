@@ -93,3 +93,28 @@
 .dialog-pane .header-panel { -fx-background-color: -surface; }
 .dialog-pane .header-panel .label { -fx-font-size: 15px; -fx-font-weight: bold; }
 .dialog-pane > .content.label { -fx-text-fill: -text; }
+
+/* Tabs (Reports window) */
+.tab-pane .tab-header-area .tab-header-background { -fx-background-color: -bg; }
+.tab-pane .tab {
+    -fx-background-color: -surface;
+    -fx-background-radius: 6 6 0 0;
+    -fx-padding: 4 12;
+}
+.tab-pane .tab:selected { -fx-background-color: -accent; }
+.tab-pane .tab .tab-label { -fx-text-fill: -text; }
+
+/* Date pickers and spinner */
+.date-picker, .spinner { -fx-background-color: transparent; }
+.date-picker .arrow-button, .spinner .increment-arrow-button, .spinner .decrement-arrow-button {
+    -fx-background-color: -surface-alt;
+}
+.date-picker .arrow, .spinner .increment-arrow, .spinner .decrement-arrow { -fx-background-color: -muted; }
+
+/* Charts */
+.chart-title, .axis-label, .chart-legend-item { -fx-text-fill: -text; }
+.axis { -fx-tick-label-fill: -muted; }
+.chart-legend { -fx-background-color: -surface; }
+.chart-pie-label { -fx-fill: -text; }
+.chart-plot-background { -fx-background-color: -surface; }
+.chart-bar { -fx-bar-fill: -accent; }
