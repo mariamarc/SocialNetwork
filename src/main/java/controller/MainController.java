@@ -19,6 +19,7 @@ import javafx.stage.Stage;
 
 import service.FriendRequestService;
 import service.FriendshipService;
+import service.ReportService;
 import service.UserService;
 import util.observer.ChangeEvent;
 import util.observer.Observer;
@@ -50,6 +51,7 @@ public class MainController implements Observer<ChangeEvent> {
     @FXML private Button updateButton;
     @FXML private Button deleteButton;
     @FXML private Button sendRequestButton;
+    @FXML private Button reportsButton;
 
     // Elements for FRIENDS info for a SELECTED User
 
@@ -89,6 +91,7 @@ public class MainController implements Observer<ChangeEvent> {
     private UserService userService;
     private FriendshipService friendshipService;
     private FriendRequestService friendRequestService;
+    private ReportService reportService;
 
     private int pageSize;
     private Pageable pageable;
@@ -117,6 +120,7 @@ public class MainController implements Observer<ChangeEvent> {
         if (sendRequestButton != null) {
             sendRequestButton.disableProperty().bind(noUserSelection);
         }
+        reportsButton.disableProperty().bind(noUserSelection);
 
         usersTable.setOnKeyPressed(x -> {
             if(x.getCode() == KeyCode.ESCAPE){
@@ -153,7 +157,8 @@ public class MainController implements Observer<ChangeEvent> {
 
     }
 
-    public void setServices(UserService userService, FriendshipService friendshipService, FriendRequestService friendRequestService ,int pageSize){
+    public void setServices(UserService userService, FriendshipService friendshipService, FriendRequestService friendRequestService,
+                            ReportService reportService, int pageSize){
         this.userService = userService;
         this.userService.addObserver(this);
 
@@ -162,6 +167,8 @@ public class MainController implements Observer<ChangeEvent> {
 
         this.friendRequestService = friendRequestService;
         this.friendRequestService.addObserver(this);
+
+        this.reportService = reportService;
 
         this.pageSize = pageSize;
         pageable = new Pageable(1, pageSize);
@@ -337,6 +344,34 @@ public class MainController implements Observer<ChangeEvent> {
         }
     }
 
+
+    /**
+     * Opens the Reports window for the selected user.
+     * @param actionEvent the click on the Reports button
+     */
+    @FXML
+    private void onReports(ActionEvent actionEvent) {
+        if(selectedUser == null){
+            Alerts.error(usersTable, "Reports", "Select a user first!");
+            return;
+        }
+
+        try{
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/views/reports-view.fxml"));
+            Stage dialog = new Stage();
+            dialog.setScene(new Scene(loader.load()));
+            ReportsController controller = loader.getController();
+            controller.setService(reportService, selectedUser);
+            Stage owner = (Stage) usersTable.getScene().getWindow();
+            dialog.initOwner(owner);
+            dialog.initModality(Modality.WINDOW_MODAL);
+            dialog.getIcons().setAll(owner.getIcons());
+            dialog.setTitle("Reports");
+            dialog.showAndWait();
+        } catch(IOException e){
+            Alerts.error(usersTable, "Error", "Can't open the reports: " + e.getMessage());
+        }
+    }
 
     @FXML private void onFriendsPrevious() {
         if (friendsPageNr > 1) {
