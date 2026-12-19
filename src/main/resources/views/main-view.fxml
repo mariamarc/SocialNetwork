@@ -17,6 +17,7 @@
             <Button fx:id="addButton" text="+ Add user" styleClass="primary" onAction="#onAdd"/>
             <Button fx:id="updateButton" text="Update" onAction="#onUpdate"/>
             <Button fx:id="deleteButton" text="Delete" styleClass="danger" onAction="#onDelete"/>
+            <Button fx:id="reportsButton" text="Reports" onAction="#onReports"/>
 
         </HBox>
     </top>

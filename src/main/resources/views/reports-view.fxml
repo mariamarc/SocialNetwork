@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.chart.*?>
+
+<?import javafx.geometry.Insets?>
+
+<BorderPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
+            fx:controller="controller.ReportsController"
+            stylesheets="@../style.css"
+            prefWidth="760" prefHeight="520">
+    <padding><Insets top="20" right="20" bottom="20" left="20"/> </padding>
+    <top>
+        <HBox spacing="10" alignment="CENTER_LEFT">
+            <padding><Insets bottom="16"/> </padding>
+            <Label fx:id="userLabel" text="Reports" styleClass="title"/>
+        </HBox>
+    </top>
+
+    <center>
+        <TabPane tabClosingPolicy="UNAVAILABLE">
+
+            <!-- R1. History on a period -->
+            <Tab text="History">
+                <VBox spacing="10">
+                    <padding><Insets top="12"/></padding>
+                    <HBox spacing="10" alignment="CENTER_LEFT">
+                        <Label text="From"/>
+                        <DatePicker fx:id="fromDatePicker"/>
+                        <Label text="To"/>
+                        <DatePicker fx:id="toDatePicker"/>
+                        <Button text="Show history" styleClass="primary" onAction="#onShowHistory"/>
+                    </HBox>
+                    <TableView fx:id="historyTable" VBox.vgrow="ALWAYS">
+                        <placeholder>
+                            <Label text="Choose a period and press Show history"/>
+                        </placeholder>
+                        <columns>
+                            <TableColumn sortable="false" fx:id="historyDateColumn" text="DATE" prefWidth="150"/>
+                            <TableColumn sortable="false" fx:id="historyTypeColumn" text="TYPE" prefWidth="130"/>
+                            <TableColumn sortable="false" fx:id="historyDescriptionColumn" text="DESCRIPTION" prefWidth="300"/>
+                        </columns>
+                        <columnResizePolicy>
+                            <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+                        </columnResizePolicy>
+                    </TableView>
+                </VBox>
+            </Tab>
+
+            <!-- R2. Top N users -->
+            <Tab text="Top users">
+                <VBox spacing="10">
+                    <padding><Insets top="12"/></padding>
+                    <HBox spacing="10" alignment="CENTER_LEFT">
+                        <Label text="N"/>
+                        <Spinner fx:id="topNSpinner" prefWidth="90"/>
+                        <Button text="Show top" styleClass="primary" onAction="#onShowTop"/>
+                    </HBox>
+                    <TableView fx:id="topTable" VBox.vgrow="ALWAYS">
+                        <placeholder>
+                            <Label text="Choose N and press Show top"/>
+                        </placeholder>
+                        <columns>
+                            <TableColumn sortable="false" fx:id="topIdColumn" text="ID" prefWidth="50"/>
+                            <TableColumn sortable="false" fx:id="topFirstNameColumn" text="FIRST_NAME" prefWidth="150"/>
+                            <TableColumn sortable="false" fx:id="topLastNameColumn" text="LAST_NAME" prefWidth="150"/>
+                            <TableColumn sortable="false" fx:id="topFriendsColumn" text="FRIENDS" prefWidth="90"/>
+                        </columns>
+                        <columnResizePolicy>
+                            <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+                        </columnResizePolicy>
+                    </TableView>
+                </VBox>
+            </Tab>
+
+            <!-- R3. Friend suggestions -->
+            <Tab text="Suggestions">
+                <VBox spacing="10">
+                    <padding><Insets top="12"/></padding>
+                    <HBox spacing="10" alignment="CENTER_LEFT">
+                        <Button text="Show suggestions" styleClass="primary" onAction="#onShowSuggestions"/>
+                    </HBox>
+                    <TableView fx:id="suggestionsTable" VBox.vgrow="ALWAYS">
+                        <placeholder>
+                            <Label text="Press Show suggestions"/>
+                        </placeholder>
+                        <columns>
+                            <TableColumn sortable="false" fx:id="suggestionIdColumn" text="ID" prefWidth="50"/>
+                            <TableColumn sortable="false" fx:id="suggestionFirstNameColumn" text="FIRST_NAME" prefWidth="150"/>
+                            <TableColumn sortable="false" fx:id="suggestionLastNameColumn" text="LAST_NAME" prefWidth="150"/>
+                            <TableColumn sortable="false" fx:id="suggestionMutualColumn" text="MUTUAL FRIENDS" prefWidth="120"/>
+                        </columns>
+                        <columnResizePolicy>
+                            <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+                        </columnResizePolicy>
+                    </TableView>
+                </VBox>
+            </Tab>
+
+            <!-- R4. Statistics -->
+            <Tab text="Statistics">
+                <VBox spacing="10">
+                    <padding><Insets top="12"/></padding>
+                    <HBox spacing="10" alignment="CENTER_LEFT">
+                        <Button text="Show statistics" styleClass="primary" onAction="#onShowStatistics"/>
+                    </HBox>
+                    <HBox spacing="10" VBox.vgrow="ALWAYS">
+                        <PieChart fx:id="statusChart" title="Requests per status" animated="false" HBox.hgrow="ALWAYS"/>
+                        <BarChart fx:id="monthsChart" title="New friendships per month" animated="false"
+                                  legendVisible="false" HBox.hgrow="ALWAYS">
+                            <xAxis>
+                                <CategoryAxis label="Month"/>
+                            </xAxis>
+                            <yAxis>
+                                <NumberAxis label="Friendships" tickUnit="1" minorTickVisible="false"/>
+                            </yAxis>
+                        </BarChart>
+                    </HBox>
+                </VBox>
+            </Tab>
+
+        </TabPane>
+    </center>
+
+</BorderPane>

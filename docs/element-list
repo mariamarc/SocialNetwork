@@ -2,6 +2,7 @@ unnamed package
 controller
 domain
 domain.criteria
+domain.report
 domain.validator
 exception
 org.example
